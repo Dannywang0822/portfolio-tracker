@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-29T15:59:03.886030+08:00",
+  "updatedAt": "2026-11-30T00:53:35.291821+08:00",
   "quotes": {
     "PDD": {
       "price": 88.43,
@@ -152,15 +152,15 @@
       "currency": "CNY"
     },
     "USDHKD=X": {
-      "price": 7.8297,
+      "price": 7.8294,
       "previousClose": 7.8361,
-      "changePct": -0.0817,
+      "changePct": -0.0855,
       "currency": "HKD"
     },
     "USDCNY=X": {
-      "price": 6.6541,
+      "price": 6.6449,
       "previousClose": 6.6592,
-      "changePct": -0.0766,
+      "changePct": -0.2147,
       "currency": "CNY"
     }
   }
