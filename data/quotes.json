@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-30T07:03:19.239974+08:00",
+  "updatedAt": "2026-11-30T12:17:20.024440+08:00",
   "quotes": {
     "PDD": {
       "price": 88.43,
@@ -44,123 +44,123 @@
       "currency": "USD"
     },
     "0700.HK": {
-      "price": 352.0,
-      "previousClose": 341.0,
-      "changePct": 3.226,
+      "price": 357.6,
+      "previousClose": 352.0,
+      "changePct": 1.591,
       "currency": "HKD"
     },
     "0981.HK": {
-      "price": 53.4,
-      "previousClose": 45.88,
-      "changePct": 16.391,
+      "price": 56.8,
+      "previousClose": 53.4,
+      "changePct": 6.367,
       "currency": "HKD"
     },
     "1519.HK": {
-      "price": 8.94,
-      "previousClose": 8.755,
-      "changePct": 2.113,
+      "price": 8.935,
+      "previousClose": 8.94,
+      "changePct": -0.056,
       "currency": "HKD"
     },
     "9992.HK": {
-      "price": 141.2,
-      "previousClose": 138.1,
-      "changePct": 2.245,
+      "price": 139.4,
+      "previousClose": 141.2,
+      "changePct": -1.275,
       "currency": "HKD"
     },
     "1119.HK": {
-      "price": 0.29,
-      "previousClose": 0.28,
-      "changePct": 3.571,
+      "price": 0.28,
+      "previousClose": 0.29,
+      "changePct": -3.448,
       "currency": "HKD"
     },
     "000009.SZ": {
-      "price": 6.32,
-      "previousClose": 6.01,
-      "changePct": 5.158,
+      "price": 6.28,
+      "previousClose": 6.32,
+      "changePct": -0.633,
       "currency": "CNY"
     },
     "002501.SZ": {
-      "price": 1.07,
-      "previousClose": 1.05,
-      "changePct": 1.905,
+      "price": 1.05,
+      "previousClose": 1.07,
+      "changePct": -1.869,
       "currency": "CNY"
     },
     "002828.SZ": {
-      "price": 8.14,
-      "previousClose": 7.73,
-      "changePct": 5.304,
+      "price": 8.32,
+      "previousClose": 8.14,
+      "changePct": 2.211,
       "currency": "CNY"
     },
     "161033.SZ": {
-      "price": 1.484,
-      "previousClose": 1.38,
-      "changePct": 7.536,
+      "price": 1.512,
+      "previousClose": 1.484,
+      "changePct": 1.887,
       "currency": "CNY"
     },
     "300405.SZ": {
-      "price": 4.27,
-      "previousClose": 3.93,
-      "changePct": 8.651,
+      "price": 4.36,
+      "previousClose": 4.27,
+      "changePct": 2.108,
       "currency": "CNY"
     },
     "300629.SZ": {
-      "price": 15.59,
-      "previousClose": 14.31,
-      "changePct": 8.945,
+      "price": 16.1,
+      "previousClose": 15.59,
+      "changePct": 3.271,
       "currency": "CNY"
     },
     "510150.SS": {
-      "price": 0.502,
-      "previousClose": 0.488,
-      "changePct": 2.869,
+      "price": 0.505,
+      "previousClose": 0.502,
+      "changePct": 0.598,
       "currency": "CNY"
     },
     "513500.SS": {
-      "price": 2.543,
-      "previousClose": 2.489,
-      "changePct": 2.17,
+      "price": 2.541,
+      "previousClose": 2.543,
+      "changePct": -0.079,
       "currency": "CNY"
     },
     "515000.SS": {
-      "price": 0.92,
-      "previousClose": 0.836,
-      "changePct": 10.048,
+      "price": 0.981,
+      "previousClose": 0.92,
+      "changePct": 6.63,
       "currency": "CNY"
     },
     "515030.SS": {
-      "price": 1.232,
-      "previousClose": 1.148,
-      "changePct": 7.317,
+      "price": 1.252,
+      "previousClose": 1.232,
+      "changePct": 1.623,
       "currency": "CNY"
     },
     "515710.SS": {
-      "price": 0.516,
-      "previousClose": 0.512,
-      "changePct": 0.781,
+      "price": 0.517,
+      "previousClose": 0.516,
+      "changePct": 0.194,
       "currency": "CNY"
     },
     "600519.SS": {
-      "price": 1472.36,
-      "previousClose": 1469.0,
-      "changePct": 0.229,
+      "price": 1464.57,
+      "previousClose": 1472.36,
+      "changePct": -0.529,
       "currency": "CNY"
     },
     "601012.SS": {
-      "price": 10.97,
-      "previousClose": 10.69,
-      "changePct": 2.619,
+      "price": 10.93,
+      "previousClose": 10.97,
+      "changePct": -0.365,
       "currency": "CNY"
     },
     "USDHKD=X": {
-      "price": 7.8262,
-      "previousClose": 7.8361,
-      "changePct": -0.1263,
+      "price": 7.832,
+      "previousClose": 7.8297,
+      "changePct": 0.0294,
       "currency": "HKD"
     },
     "USDCNY=X": {
-      "price": 6.6449,
-      "previousClose": 6.6592,
-      "changePct": -0.2147,
+      "price": 6.6528,
+      "previousClose": 6.6537,
+      "changePct": -0.0135,
       "currency": "CNY"
     }
   }
