@@ -14,7 +14,7 @@ const SHELL_ASSETS = [
   "./tencent-quotes.js?v=53",
   "./symbol-lookup.js?v=58",
   "./voice-command.js?v=57",
-  "./daynight.css?v=52",
+  "./daynight.css?v=58",
   "./daynight.js?v=52",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
