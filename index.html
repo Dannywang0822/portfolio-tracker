@@ -1118,9 +1118,48 @@
     }
     button#addHoldingBtn:active { transform: scale(0.97); }
 
+    button#cmdBtn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #1e293b, #162032);
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      font-size: 0.78rem;
+      line-height: 1;
+      padding: 0 10px;
+      height: 32px;
+      min-height: 32px;
+      border-radius: 999px;
+      cursor: pointer;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+    button#cmdBtn:active { transform: scale(0.97); }
+    button#txnBtn {
+      appearance: none;
+      flex: 0 0 auto;
+      height: 32px;
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+    button#txnBtn:active { transform: scale(0.97); }
+
     button#refreshBtn,
     button#addHoldingBtn,
-    button#logoutBtn {
+    button#logoutBtn,
+    button#cmdBtn {
       flex-shrink: 0;
     }
 
@@ -1452,6 +1491,86 @@
       .mh-count { text-align: left; font-size: 0.92rem; }
     }
 
+    .vc-input-row { display: flex; gap: 8px; align-items: stretch; }
+    .vc-input-row input { flex: 1; min-width: 0; font-size: 16px; }
+    button#vcMic {
+      appearance: none;
+      flex: 0 0 auto;
+      min-width: 64px;
+      height: 42px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button#vcMic[aria-pressed="true"] { background: var(--accent); color: var(--on-accent, #fff); }
+    button#vcMic[hidden] { display: none !important; }
+    .vc-guide { margin: 8px 0; color: var(--muted); font-size: 0.75rem; line-height: 1.5; }
+    .vc-guide strong { color: var(--text); font-weight: 700; }
+    .vc-examples { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+    .vc-examples button {
+      appearance: none;
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.72rem;
+      line-height: 1.35;
+      padding: 6px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-align: left;
+      touch-action: manipulation;
+    }
+    .vc-status { min-height: 1.15em; margin: 0 0 8px; color: var(--muted); font-size: 0.75rem; }
+    .vc-change {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: var(--bg);
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    .vc-change-h { font-weight: 700; }
+    .vc-note { margin: 0 0 8px; color: var(--dim); font-size: 0.72rem; }
+    .txn-filters { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 8px; scrollbar-width: none; }
+    .txn-filters .chip { min-height: 32px; height: 32px; padding: 0 10px; }
+    .txn-list { display: flex; flex-direction: column; gap: 8px; max-height: min(46vh, 420px); overflow: auto; margin: 8px 0; }
+    .txn-row {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      background: var(--bg);
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+    .txn-row.is-undone { opacity: 0.5; }
+    .txn-top { display: flex; gap: 8px; align-items: baseline; }
+    .txn-top time { margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; font-size: 0.68rem; white-space: nowrap; }
+    .txn-src { margin-top: 4px; color: var(--dim); word-break: break-word; }
+    .txn-empty { margin: 8px 0 12px; color: var(--dim); font-size: 0.8rem; }
+    button#txnUndo {
+      appearance: none;
+      width: 100%;
+      margin: 0 0 8px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button#txnUndo[hidden] { display: none !important; }
+
     .empty-filter {
       column-span: all;
       padding: 28px 16px;
@@ -1555,6 +1674,7 @@
           <p>富途 / 平安 / 招商永隆</p>
         </div>
         <div class="toolbar-actions">
+          <button type="button" id="cmdBtn" title="口令改仓">口令</button>
           <button type="button" id="refreshBtn">刷新</button>
           <button type="button" id="addHoldingBtn">＋新增</button>
           <button type="button" id="logoutBtn" title="退出登录">退出</button>
@@ -1725,6 +1845,7 @@
           <option value="mv">市值</option>
           <option value="day">日涨跌</option>
         </select>
+        <button type="button" id="txnBtn" title="交易明细">明细</button>
         <span class="pos-count" id="posCount"></span>
       </div>
     </div>
@@ -1798,6 +1919,73 @@
     </form>
   </div>
 
+  <div class="holding-modal" id="vcModal" hidden>
+    <div class="holding-modal-card" role="dialog" aria-modal="true" aria-labelledby="vcTitle">
+      <h2 id="vcTitle">口令改仓</h2>
+      <p class="modal-sub">语音只填入文字。核对后点解析，再点确认才会保存。</p>
+      <form id="vcForm" autocomplete="off">
+        <div class="hm-field">
+          <label for="vcInput">识别结果（可修改）</label>
+          <div class="vc-input-row">
+            <input id="vcInput" type="text" maxlength="240" placeholder="账户 + 股票 + 买入/卖出/清仓 + 股数 + 成本" />
+            <button type="button" id="vcMic" aria-pressed="false" aria-label="语音输入">语音</button>
+          </div>
+        </div>
+        <p class="vc-guide" id="vcNoMic" hidden>当前浏览器不支持语音，请直接打字。</p>
+        <div class="vc-guide">
+          <div><strong>账户</strong>　富途、平安、招商永隆（永隆）、中信国际（中信）</div>
+          <div><strong>动作</strong>　买入 / 加仓、卖出 / 减仓、清仓、新增</div>
+          <div>也可以说一半、三分之一、百分之二十，以及一百、两千、一万。点下面的例子会填入文字，不会保存。</div>
+        </div>
+        <div class="vc-examples">
+          <button type="button" data-vc-example="中信 TSLA 加仓 100股 成本 410">中信 TSLA 加仓 100股 成本 410</button>
+          <button type="button" data-vc-example="卖出 0981 1000股">卖出 0981 1000股</button>
+          <button type="button" data-vc-example="减仓 泡泡玛特 500">减仓 泡泡玛特 500</button>
+          <button type="button" data-vc-example="清仓 COIN">清仓 COIN</button>
+          <button type="button" data-vc-example="新增 招商永隆 AAPL 100股 成本 230 美元">新增 招商永隆 AAPL 100股 成本 230 美元</button>
+        </div>
+        <p class="vc-status" id="vcStatus" aria-live="polite"></p>
+        <p class="hm-error" id="vcError" role="alert"></p>
+        <div class="hm-actions">
+          <button type="button" id="vcClose">关闭</button>
+          <button type="submit" class="primary" id="vcParse">解析</button>
+        </div>
+      </form>
+      <div id="vcPreview" hidden>
+        <div id="vcPreviewList"></div>
+        <p class="vc-note">上面是将要写入的变动。确认后才保存，取消则放弃。</p>
+        <div class="hm-actions">
+          <button type="button" id="vcCancel">取消</button>
+          <button type="button" class="primary" id="vcConfirm">确认写入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="holding-modal" id="txnModal" hidden>
+    <div class="holding-modal-card" role="dialog" aria-modal="true" aria-labelledby="txnTitle">
+      <h2 id="txnTitle">交易明细</h2>
+      <p class="modal-sub">最新在前 · 只保存在本机 · 可撤销最近一笔</p>
+      <div class="txn-filters" role="tablist" aria-label="明细账户">
+        <button type="button" class="chip active" data-txn-account="all">全部</button>
+        <button type="button" class="chip" data-txn-account="futu">富途</button>
+        <button type="button" class="chip" data-txn-account="pingan">平安</button>
+        <button type="button" class="chip" data-txn-account="winglung">招商永隆</button>
+        <button type="button" class="chip" data-txn-account="citic">中信</button>
+      </div>
+      <div class="hm-field">
+        <label for="txnQuery">代码 / 名称</label>
+        <input id="txnQuery" type="search" maxlength="32" placeholder="例如 TSLA、泡泡玛特" />
+      </div>
+      <button type="button" id="txnUndo" hidden>撤销最近一笔</button>
+      <div class="txn-list" id="txnList"></div>
+      <p class="txn-empty" id="txnEmpty" hidden>还没有记录。口令确认，或手动新增、编辑、删除后会出现在这里。</p>
+      <div class="hm-actions">
+        <button type="button" id="txnClose">关闭</button>
+      </div>
+    </div>
+  </div>
+
   <div class="confirm-modal" id="deleteConfirmModal" hidden>
     <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle">
       <h3 id="deleteConfirmTitle">删除持仓？</h3>
@@ -1823,6 +2011,7 @@
   <script src="./cloudbase-auth.js?v=52"></script>
   <script src="./market-hours.js?v=52"></script>
   <script src="./tencent-quotes.js?v=53"></script>
+  <script src="./voice-command.js?v=54"></script>
   <script>
     const HOLDINGS = [
       {
@@ -2230,6 +2419,8 @@
       const consider = (arr) => {
         for (const h of arr || []) {
           if (!h || typeof h !== "object" || !(h.yahoo || h.ticker || h.name)) continue;
+          // 交易明细不是持仓。旧 key 名里带 portfolio，不能被当成丢失的持仓捡回来。
+          if (h.atShanghai || h.undo || h.undone === true || (h.action && h.sharesBefore != null)) continue;
           if (h.id && (have.has(h.id) || gone.has(h.id))) continue;
           const sigOf = (x) => [bareTicker(String(x.yahoo || x.ticker || "").toUpperCase()), normalizeAccount(x.account), Number(x.shares), Number(x.avgCost)].join("|");
           const sig = sigOf(h);
@@ -2244,7 +2435,7 @@
       try {
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (!k || k === CUSTOM_KEY || k === CUSTOM_BACKUP_KEY || k === CUSTOM_DELETED_KEY || k === QUOTE_CACHE_KEY) continue;
+          if (!k || k === CUSTOM_KEY || k === CUSTOM_BACKUP_KEY || k === CUSTOM_DELETED_KEY || k === QUOTE_CACHE_KEY || k === "pt-trade-log" || k === "portfolio-txn-log") continue;
           if (!/custom|holding|portfolio/i.test(k)) continue;
           const arr = readJsonArray(k);
           if (arr && arr.some((h) => h && typeof h === "object" && "shares" in h)) consider(arr);
@@ -2268,6 +2459,9 @@
         arr = [];
       }
       let changed = false;
+      const tradeShaped = (h) => !!(h && typeof h === "object" && (h.atShanghai || h.undo || (h.action && h.sharesBefore != null)));
+      const kept = arr.filter((h) => !tradeShaped(h));
+      if (kept.length !== arr.length) { arr = kept; changed = true; }
       const recovered = recoverLostRows(arr);
       if (recovered.length) { arr = arr.concat(recovered); changed = true; }
       const builtinIds = new Set(HOLDINGS.map((b) => b.id));
@@ -3842,6 +4036,8 @@
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       if (!el("deleteConfirmModal").hidden) { closeDeleteConfirm(); return; }
+      if (el("vcModal") && !el("vcModal").hidden) { closeVcModal(); return; }
+      if (el("txnModal") && !el("txnModal").hidden) { closeTxnModal(); return; }
       if (!el("holdingModal").hidden) closeHoldingModal();
     });
 
@@ -3890,7 +4086,8 @@
       const editId = el("hmEditId").value.trim();
       const id = editId || genCustomId();
       const market = MARKET_FROM_CURRENCY[currency] || "us";
-      upsertCustomHolding({
+      const before = editId ? (allHoldings().find((h) => h.id === editId) || null) : null;
+      const payload = {
         id,
         name,
         ticker: yahoo,
@@ -3901,6 +4098,15 @@
         account,
         market,
         custom: true,
+      };
+      upsertCustomHolding(payload);
+      recordHoldingTxn({
+        action: editId ? "编辑" : "新增",
+        before,
+        after: payload,
+        inputText: "",
+        price: avgCost,
+        quantity: shares,
       });
       closeHoldingModal();
       renderCards();
@@ -4142,10 +4348,421 @@
     el("deleteConfirmOk")?.addEventListener("click", () => {
       if (!pendingDeleteId) return;
       const id = pendingDeleteId;
+      const before = allHoldings().find((h) => h.id === id) || null;
       closeDeleteConfirm();
       deleteCustomHolding(id);
+      if (before) {
+        recordHoldingTxn({
+          action: "删除",
+          before,
+          after: null,
+          inputText: "",
+          price: before.avgCost,
+          quantity: before.shares,
+        });
+      }
       renderCards();
       renderSummary();
+    });
+
+    /* 口令改仓 + 交易明细。语音只填文字；解析后必须再点确认才写入。 */
+    const TXN_KEY = "pt-trade-log";
+    let pendingVoice = null;
+    let vcRec = null;
+    let vcListening = false;
+    let txnAccountFilter = "all";
+    let undoArmedFor = "";
+
+    function speechCtor() {
+      return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    }
+    function loadTxnLog() {
+      try {
+        const v = JSON.parse(localStorage.getItem(TXN_KEY) || "[]");
+        return Array.isArray(v) ? v : [];
+      } catch (e) { return []; }
+    }
+    function saveTxnLog(list) {
+      try { localStorage.setItem(TXN_KEY, JSON.stringify(list)); } catch (e) { /* quota */ }
+    }
+    function syncCloudDelete(id) {
+      if (!(window.PortfolioAuth && PortfolioAuth.isCloudReady() && PortfolioAuth.currentUid())) return;
+      const p = PortfolioAuth.deleteHolding(id);
+      if (p && p.catch) p.catch((err) => console.warn("cloud delete failed", err));
+    }
+    function scrubIdFromBackups(id) {
+      const hist = readJsonArray(CUSTOM_BACKUP_KEY) || [];
+      const next = [];
+      for (const b of hist) {
+        if (!b || typeof b.raw !== "string") continue;
+        try {
+          const arr = JSON.parse(b.raw);
+          if (!Array.isArray(arr)) { next.push(b); continue; }
+          const filtered = arr.filter((h) => !h || h.id !== id);
+          if (!filtered.length) continue;
+          next.push(filtered.length === arr.length ? b : { at: b.at, raw: JSON.stringify(filtered) });
+        } catch (e) {
+          next.push(b);
+        }
+      }
+      try { localStorage.setItem(CUSTOM_BACKUP_KEY, JSON.stringify(next)); } catch (e) { /* ignore */ }
+    }
+    function dropOverride(id) {
+      saveCustomHoldings(loadCustomHoldings().filter((h) => h.id !== id));
+      scrubIdFromBackups(id);
+      try {
+        const gone = deletedIds();
+        if (gone.delete(id)) localStorage.setItem(CUSTOM_DELETED_KEY, JSON.stringify([...gone]));
+      } catch (e) { /* ignore */ }
+      syncCloudDelete(id);
+    }
+    function clearTombstone(id) {
+      saveCustomHoldings(loadCustomHoldings().filter((h) => !(h.id === id && h.deleted)));
+      try {
+        const gone = deletedIds();
+        gone.delete(id);
+        localStorage.setItem(CUSTOM_DELETED_KEY, JSON.stringify([...gone]));
+      } catch (e) { /* ignore */ }
+      syncCloudDelete(id);
+    }
+    function recordHoldingTxn(fields) {
+      if (!window.VoiceCommand) return;
+      const src = fields.after || fields.before;
+      if (!src) return;
+      const txn = VoiceCommand.makeTxn({
+        account: src.account,
+        accountLabel: accountLabel(src.account),
+        ticker: src.ticker || src.yahoo || "",
+        name: src.name || "",
+        yahoo: src.yahoo || src.ticker || "",
+        action: fields.action,
+        shares: fields.quantity,
+        price: fields.price == null ? null : fields.price,
+        currency: src.currency,
+        sharesBefore: fields.before ? Number(fields.before.shares) : 0,
+        sharesAfter: fields.after ? Number(fields.after.shares) : 0,
+        avgCostBefore: fields.before ? Number(fields.before.avgCost) : null,
+        avgCostAfter: fields.after ? Number(fields.after.avgCost) : (fields.before ? Number(fields.before.avgCost) : null),
+        inputText: fields.inputText || "",
+        holdingId: src.id,
+        undo: VoiceCommand.planUndo(fields.before, fields.after, fields.action),
+      });
+      saveTxnLog(VoiceCommand.appendTxn(loadTxnLog(), txn));
+      if (el("txnModal") && !el("txnModal").hidden) renderTxn();
+    }
+    function applyTxnUndo(txn) {
+      const plan = txn && txn.undo;
+      if (!plan || !plan.kind) return false;
+      if (plan.kind === "delete-custom") deleteCustomHolding(plan.holdingId);
+      else if (plan.kind === "drop-override") dropOverride(plan.holdingId);
+      else if (plan.kind === "restore" && plan.holding) upsertCustomHolding(plan.holding);
+      else if (plan.kind === "undelete") clearTombstone(plan.holdingId);
+      else return false;
+      return true;
+    }
+    function numDigits(n, min, max) {
+      const v = Number(n);
+      if (!isFinite(v)) return min;
+      for (let d = min; d <= max; d++) {
+        if (Math.abs(v - Number(v.toFixed(d))) < 1e-8) return d;
+      }
+      return max;
+    }
+    function fmtShares(n) {
+      if (n == null || Number.isNaN(Number(n))) return "—";
+      return fmtNum(Number(n), numDigits(n, 0, 4));
+    }
+    function fmtExactCost(n, ccy) {
+      if (n == null || Number.isNaN(Number(n))) return "—";
+      return fmtMoney(Number(n), ccy, numDigits(n, 2, 4));
+    }
+    function txnTone(action) {
+      if (action === "买入" || action === "新增") return "up";
+      if (action === "卖出" || action === "清仓" || action === "删除") return "down";
+      return "";
+    }
+    function txnSource(t) {
+      if (t.inputText) return t.inputText;
+      if (t.action === "新增") return "手动新增";
+      if (t.action === "编辑") return "手动编辑";
+      if (t.action === "删除") return "手动删除";
+      return "手动修改";
+    }
+    function renderChangeCard(ch) {
+      const price = ch.price == null ? "" : `<div>成交价 ${fmtExactCost(ch.price, ch.currency)}</div>`;
+      return `<article class="vc-change">
+        <div class="vc-change-h"><span class="${txnTone(ch.action)}">${escapeHtml(ch.action)}</span> · ${escapeHtml(ch.accountLabel)}</div>
+        <div>${escapeHtml(ch.ticker)} ${escapeHtml(ch.name)}</div>
+        <div>股数 ${fmtShares(ch.sharesBefore)} → ${fmtShares(ch.sharesAfter)}</div>
+        <div>成本 ${fmtExactCost(ch.avgCostBefore, ch.currency)} → ${fmtExactCost(ch.avgCostAfter, ch.currency)}</div>
+        ${price}
+      </article>`;
+    }
+    function clearVoicePreview() {
+      pendingVoice = null;
+      if (el("vcPreview")) el("vcPreview").hidden = true;
+      if (el("vcPreviewList")) el("vcPreviewList").innerHTML = "";
+    }
+    function clearVoiceError() {
+      const node = el("vcError");
+      if (!node) return;
+      node.textContent = "";
+      node.classList.remove("show");
+    }
+    function stopVoice() {
+      vcListening = false;
+      if (vcRec) {
+        try { vcRec.onresult = null; vcRec.stop(); } catch (e) { /* already stopped */ }
+      }
+      const mic = el("vcMic");
+      if (mic) {
+        mic.setAttribute("aria-pressed", "false");
+        mic.textContent = "语音";
+      }
+    }
+    function closeVcModal() {
+      stopVoice();
+      clearVoicePreview();
+      clearVoiceError();
+      if (el("vcModal")) el("vcModal").hidden = true;
+    }
+    function closeTxnModal() {
+      undoArmedFor = "";
+      if (el("txnModal")) el("txnModal").hidden = true;
+    }
+    function openVcModal() {
+      closeTxnModal();
+      closeHoldingModal();
+      clearVoicePreview();
+      clearVoiceError();
+      if (el("vcStatus")) el("vcStatus").textContent = "";
+      const mic = el("vcMic");
+      if (!speechCtor()) {
+        if (mic) mic.hidden = true;
+        if (el("vcNoMic")) el("vcNoMic").hidden = false;
+      } else if (mic) {
+        mic.hidden = false;
+        if (el("vcNoMic")) el("vcNoMic").hidden = true;
+      }
+      el("vcModal").hidden = false;
+      el("vcInput").focus();
+    }
+    function startVoice() {
+      const Ctor = speechCtor();
+      if (!Ctor) return;
+      if (vcListening) { stopVoice(); return; }
+      const rec = new Ctor();
+      vcRec = rec;
+      rec.lang = "zh-CN";
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = (ev) => {
+        let text = "";
+        for (let i = 0; i < ev.results.length; i++) text += ev.results[i][0].transcript;
+        el("vcInput").value = String(text || "").trim();
+        el("vcStatus").textContent = "已填入识别文字，请核对。不会自动解析或保存。";
+        clearVoiceError();
+        clearVoicePreview();
+      };
+      rec.onerror = (ev) => {
+        const code = ev && ev.error;
+        if (code === "aborted") return;
+        if (code === "no-speech") {
+          el("vcStatus").textContent = "没有听到声音，可以再试，或直接打字。";
+          return;
+        }
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          el("vcStatus").textContent = "麦克风未授权，可以直接打字。";
+          return;
+        }
+        el("vcStatus").textContent = "语音暂不可用，请直接打字。";
+      };
+      rec.onend = () => {
+        vcListening = false;
+        const mic = el("vcMic");
+        if (mic) {
+          mic.setAttribute("aria-pressed", "false");
+          mic.textContent = "语音";
+        }
+      };
+      try {
+        rec.start();
+        vcListening = true;
+        el("vcMic").setAttribute("aria-pressed", "true");
+        el("vcMic").textContent = "停止";
+        el("vcStatus").textContent = "正在听…说完后文字会出现在上面，不会自动保存。";
+      } catch (e) {
+        vcListening = false;
+        el("vcStatus").textContent = "语音暂不可用，请直接打字。";
+      }
+    }
+    function parseVoiceInput() {
+      clearVoiceError();
+      clearVoicePreview();
+      if (!window.VoiceCommand) {
+        el("vcError").textContent = "口令模块没有加载，请刷新页面。";
+        el("vcError").classList.add("show");
+        return;
+      }
+      const text = el("vcInput").value.trim();
+      const result = VoiceCommand.parseVoiceCommand(text, allHoldings());
+      if (!result.ok) {
+        const hint = result.hint && result.hint !== result.message ? " " + result.hint : "";
+        el("vcError").textContent = (result.message || "没解析出来") + hint;
+        el("vcError").classList.add("show");
+        el("vcStatus").textContent = "还没写入。补全上面的提示后再解析。";
+        return;
+      }
+      pendingVoice = { text, changes: result.changes };
+      el("vcPreviewList").innerHTML = result.changes.map(renderChangeCard).join("");
+      el("vcPreview").hidden = false;
+      el("vcStatus").textContent = "请核对下面的变动。点确认才会保存。";
+      el("vcPreview").scrollIntoView({ block: "nearest" });
+    }
+    function confirmVoice() {
+      if (!pendingVoice || !pendingVoice.changes || !pendingVoice.changes.length) return;
+      const typed = el("vcInput").value.trim();
+      if (typed !== pendingVoice.text) {
+        clearVoicePreview();
+        el("vcStatus").textContent = "文字已改，请重新解析。";
+        return;
+      }
+      const text = pendingVoice.text;
+      const changes = pendingVoice.changes.slice();
+      pendingVoice = null;
+      for (const ch of changes) {
+        const before = ch.op === "create" ? null : (allHoldings().find((h) => h.id === ch.id) || null);
+        const payload = Object.assign({}, ch.payload);
+        if (!payload.id) payload.id = genCustomId();
+        upsertCustomHolding(payload);
+        recordHoldingTxn({
+          action: ch.action,
+          before,
+          after: payload,
+          inputText: text,
+          price: ch.price,
+          quantity: ch.quantity,
+        });
+      }
+      closeVcModal();
+      el("vcInput").value = "";
+      renderCards();
+      renderSummary();
+      refreshAll(true);
+    }
+    function renderTxn() {
+      const listEl = el("txnList");
+      const emptyEl = el("txnEmpty");
+      const undoBtn = el("txnUndo");
+      if (!listEl || !window.VoiceCommand) return;
+      const rows = VoiceCommand.filterTxns(loadTxnLog(), {
+        account: txnAccountFilter,
+        q: el("txnQuery") ? el("txnQuery").value : "",
+      });
+      listEl.innerHTML = rows.map((t) => {
+        const price = t.price == null ? "" : ` · 价格 ${fmtExactCost(t.price, t.currency)}`;
+        return `<article class="txn-row${t.undone ? " is-undone" : ""}">
+          <div class="txn-top">
+            <span class="${txnTone(t.action)}">${escapeHtml(t.action)}${t.undone ? " · 已撤销" : ""}</span>
+            <span>${escapeHtml(t.accountLabel || accountLabel(t.account))}</span>
+            <time>${escapeHtml(t.atShanghai || "")}</time>
+          </div>
+          <div>${escapeHtml(t.ticker || "")} ${escapeHtml(t.name || "")}</div>
+          <div>股数 ${fmtShares(t.sharesBefore)} → ${fmtShares(t.sharesAfter)}${price}</div>
+          <div>成本 ${fmtExactCost(t.avgCostBefore, t.currency)} → ${fmtExactCost(t.avgCostAfter, t.currency)}</div>
+          <div class="txn-src">${escapeHtml(txnSource(t))}</div>
+        </article>`;
+      }).join("");
+      if (emptyEl) emptyEl.hidden = rows.length > 0;
+      const latest = VoiceCommand.latestTxn(loadTxnLog());
+      const canUndo = !!(latest && !latest.undone && latest.undo && latest.undo.kind);
+      if (!canUndo) {
+        undoBtn.hidden = true;
+        undoArmedFor = "";
+        return;
+      }
+      undoBtn.hidden = false;
+      undoBtn.textContent = undoArmedFor === latest.id
+        ? "确认撤销「" + latest.action + " " + (latest.ticker || latest.name || "") + "」"
+        : "撤销最近一笔";
+    }
+    function openTxnModal() {
+      closeVcModal();
+      closeHoldingModal();
+      undoArmedFor = "";
+      el("txnModal").hidden = false;
+      renderTxn();
+    }
+
+    el("cmdBtn").addEventListener("click", openVcModal);
+    el("vcClose").addEventListener("click", () => {
+      el("vcInput").value = "";
+      closeVcModal();
+    });
+    el("vcModal").addEventListener("click", (e) => {
+      if (e.target === el("vcModal")) {
+        el("vcInput").value = "";
+        closeVcModal();
+      }
+    });
+    el("vcForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      parseVoiceInput();
+    });
+    el("vcMic").addEventListener("click", startVoice);
+    el("vcCancel").addEventListener("click", () => {
+      clearVoicePreview();
+      clearVoiceError();
+      el("vcStatus").textContent = "已取消，未保存。";
+    });
+    el("vcConfirm").addEventListener("click", confirmVoice);
+    el("vcInput").addEventListener("input", () => {
+      if (pendingVoice && el("vcInput").value.trim() !== pendingVoice.text) {
+        clearVoicePreview();
+        el("vcStatus").textContent = "文字已改，请重新解析。";
+      }
+    });
+    document.querySelectorAll("[data-vc-example]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        el("vcInput").value = btn.getAttribute("data-vc-example") || "";
+        clearVoicePreview();
+        clearVoiceError();
+        el("vcStatus").textContent = "已填入示例，可修改后再解析。不会自动保存。";
+        el("vcInput").focus();
+      });
+    });
+
+    el("txnBtn").addEventListener("click", openTxnModal);
+    el("txnClose").addEventListener("click", closeTxnModal);
+    el("txnModal").addEventListener("click", (e) => {
+      if (e.target === el("txnModal")) closeTxnModal();
+    });
+    el("txnQuery").addEventListener("input", () => renderTxn());
+    document.querySelectorAll("[data-txn-account]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        txnAccountFilter = btn.getAttribute("data-txn-account") || "all";
+        document.querySelectorAll("[data-txn-account]").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        renderTxn();
+      });
+    });
+    el("txnUndo").addEventListener("click", () => {
+      if (!window.VoiceCommand) return;
+      const latest = VoiceCommand.latestTxn(loadTxnLog());
+      if (!latest || latest.undone || !latest.undo) return;
+      if (undoArmedFor !== latest.id) {
+        undoArmedFor = latest.id;
+        renderTxn();
+        return;
+      }
+      if (!applyTxnUndo(latest)) return;
+      saveTxnLog(VoiceCommand.markUndone(loadTxnLog(), latest.id));
+      undoArmedFor = "";
+      renderCards();
+      renderSummary();
+      renderTxn();
     });
 
     function measureChrome() {
