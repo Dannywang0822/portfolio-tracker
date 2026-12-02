@@ -193,6 +193,10 @@ const page = require("fs").readFileSync(require("path").join(__dirname, "..", "i
 check(/const TXN_KEY = "pt-trade-log"/.test(page), "明细 key 不叫 portfolio，避免被当成持仓捡回");
 check(/h\.atShanghai \|\| h\.undo/.test(page), "恢复逻辑会跳过交易记录");
 check(/function scrubIdFromBackups/.test(page), "撤销内置覆盖时清掉备份，避免立刻被恢复");
+check(!page.includes('id="tradeBtn"') && !page.includes('id="tradeModal"'), "口令和填表不是两个入口");
+const panel = page.slice(page.indexOf('id="vcModal"'), page.indexOf('id="txnModal"'));
+check(panel.includes('id="vcInput"') && panel.includes('id="trSide"') && panel.includes('id="vcPreview"'), "口令、填表、预览在同一个面板");
+check(panel.includes('id="vcConfirm"'), "同一个确认按钮");
 
 const buyCmd = VC.buildTradeCommand({ accountLabel: "中信", ticker: "TSLA", side: "buy", shares: 100, price: 410 });
 check(buyCmd === "中信 TSLA 加仓 100股 成本 410", "交易表单买入口令 " + buyCmd);
