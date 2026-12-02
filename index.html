@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="持仓" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="description" content="极兔 · 拼多多 · 标普500 · A股持仓跟踪，每 15 分钟自动刷新" />
+  <meta name="description" content="极兔 · 拼多多 · 标普500 · A股持仓跟踪，开市每 3 秒从腾讯财经刷新" />
   <title>持仓跟踪 · Danny</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
@@ -1733,7 +1733,7 @@
 
     <div class="status-row">
       <span>上次更新：<span id="lastUpdated">—</span>（上海时间）</span>
-      <span>数据源：本机 /api/quote → Yahoo · 报价可能有延迟</span>
+      <span>数据源：腾讯财经 qt.gtimg.cn · 开市每 3 秒 · 休市每 60 秒</span>
     </div>
 
     <footer>
@@ -1822,6 +1822,7 @@
   <script src="./cloudbase-config.js?v=52"></script>
   <script src="./cloudbase-auth.js?v=52"></script>
   <script src="./market-hours.js?v=52"></script>
+  <script src="./tencent-quotes.js?v=53"></script>
   <script>
     const HOLDINGS = [
       {
@@ -2419,7 +2420,21 @@
     }
 
     const FX_SYMBOLS = ["USDHKD=X", "USDCNY=X"];
-    const REFRESH_MS = 15 * 60 * 1000;
+    /** 旧的 15 分钟是 Actions 写 quotes.json 的周期，不是行情源本身的刷新间隔。 */
+    function refreshIntervalMs() {
+      const tq = window.TencentQuotes;
+      const openMs = (tq && tq.POLL_OPEN_MS) || 3000;
+      const closedMs = (tq && tq.POLL_CLOSED_MS) || 60000;
+      try {
+        if (!window.MarketHours || !MarketHours.getAllStates) return openMs;
+        const now = window.DN_NOW ? window.DN_NOW() : new Date();
+        const states = MarketHours.getAllStates(now);
+        const hot = states.some((s) => s && (s.cssStatus === "open" || s.cssStatus === "pre"));
+        return hot ? openMs : closedMs;
+      } catch (e) {
+        return openMs;
+      }
+    }
     const QUOTE_CACHE_KEY = "portfolio-custom-quote-cache";
     const WATCHLIST_ISSUE_BASE =
       "https://github.com/Dannywang0822/portfolio-tracker/issues/new";
@@ -2431,7 +2446,7 @@
       (u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u),
     ];
     const SERVE_HINT =
-      "线上请点刷新重试，或把 Yahoo 代码发给看板管理员加入定时行情；本地可运行 python3 serve.py";
+      "线上请点刷新重试；腾讯财经没有的代码会改用 quotes.json 或 Yahoo。本地可运行 python3 serve.py";
 
     function isGitHubPages() {
       return /github\.io$/i.test(location.hostname);
@@ -2527,6 +2542,8 @@
     let countdownTimer = null;
     let nextRefreshAt = 0;
     let fetching = false;
+    let lastBookSig = "";
+    let lastDailyPnlAt = 0;
 
     const el = (id) => document.getElementById(id);
 
@@ -2675,32 +2692,30 @@
       return null;
     }
 
-    function applyStaticQuotes(bundle) {
-      const qmap = bundle.quotes || {};
-      let applied = 0;
-      for (const h of allHoldings()) {
-        const row = lookupQuoteRow(qmap, h.yahoo, h.currency);
-        if (!row || row.price == null || row.error) continue;
-        lastGood[h.id] = {
-          price: Number(row.price),
-          previousClose: row.previousClose != null ? Number(row.previousClose) : null,
-          changePct: row.changePct != null ? Number(row.changePct) : null,
-          currency: h.currency,
-          asOf: new Date(),
-          error: false,
-          fetchedAt: new Date(),
-          source: "quotes.json",
-        };
-        applied += 1;
-      }
-      const hkd = qmap["USDHKD=X"];
-      const cny = qmap["USDCNY=X"];
-      lastFx = {
-        hkd: hkd && hkd.price != null && !hkd.error ? Number(hkd.price) : (lastFx && lastFx.hkd != null ? lastFx.hkd : null),
-        cny: cny && cny.price != null && !cny.error ? Number(cny.price) : (lastFx && lastFx.cny != null ? lastFx.cny : null),
+    function applyStaticToHolding(bundle, h) {
+      const qmap = (bundle && bundle.quotes) || {};
+      const row = lookupQuoteRow(qmap, h.yahoo, h.currency);
+      if (!row || row.price == null || row.error) return false;
+      lastGood[h.id] = {
+        price: Number(row.price),
+        previousClose: row.previousClose != null ? Number(row.previousClose) : null,
+        changePct: row.changePct != null ? Number(row.changePct) : null,
+        currency: h.currency,
+        asOf: new Date(),
         error: false,
+        fetchedAt: new Date(),
+        source: "quotes.json",
+        quoteTime: row.quoteTime || "",
       };
-      return applied;
+      cacheQuoteForHolding(h, lastGood[h.id]);
+      return true;
+    }
+
+    function staticFxPrice(bundle, key) {
+      const row = bundle && bundle.quotes && bundle.quotes[key];
+      if (!row || row.price == null || row.error) return null;
+      const n = Number(row.price);
+      return Number.isFinite(n) && n > 0 ? n : null;
     }
 
     async function fetchYahoo(symbol) {
@@ -3409,128 +3424,209 @@
       syncStickyPnl();
     }
 
-    async function fetchMissingQuotes(holdings, errors) {
-      const missing = holdings.filter((h) => {
+    function bookSignature() {
+      const parts = [];
+      for (const h of allHoldings()) {
         const q = lastGood[h.id];
-        // 缓存价可先显示，但刷新时仍尝试拉新价
-        return !(q && q.price != null && !Number.isNaN(Number(q.price)) && !q.fromCache);
-      });
-      if (!missing.length) return;
-      await Promise.all(
-        missing.map(async (h) => {
-          try {
-            const json = await fetchYahoo(h.yahoo);
-            const quote = parseQuote(json);
-            lastGood[h.id] = { ...quote, error: false, fetchedAt: new Date(), source: "live" };
-            cacheQuoteForHolding(h, quote);
-          } catch (err) {
-            errors.push(h.ticker || h.yahoo);
-            if (lastGood[h.id]) {
-              lastGood[h.id] = { ...lastGood[h.id], error: true };
-            }
-          }
-        })
+        parts.push(
+          h.id,
+          q && q.price != null ? q.price : "",
+          q && q.changePct != null ? q.changePct : "",
+          q && q.error ? 1 : 0
+        );
+      }
+      parts.push(
+        lastFx && lastFx.hkd != null ? lastFx.hkd : "",
+        lastFx && lastFx.cny != null ? lastFx.cny : ""
       );
+      return parts.join("|");
+    }
+
+    function rememberQuote(h, quote, source) {
+      lastGood[h.id] = {
+        price: quote.price,
+        previousClose: quote.previousClose != null ? quote.previousClose : null,
+        changePct: quote.changePct != null ? quote.changePct : null,
+        currency: h.currency,
+        asOf: quote.asOf || new Date(),
+        error: false,
+        fetchedAt: new Date(),
+        source,
+        quoteTime: quote.quoteTime || "",
+      };
+      cacheQuoteForHolding(h, lastGood[h.id]);
     }
 
     async function refreshAll(manual = false) {
       if (fetching) return;
       fetching = true;
-      el("refreshBtn").disabled = true;
-      setStatus("loading", manual ? "手动刷新中…" : "更新行情中…");
-
-      const errors = [];
+      if (manual) el("refreshBtn").disabled = true;
       const holdings = allHoldings();
-      await loadDailyPnl();
+      const firstPaint = !quotesSettled;
+      if (manual || firstPaint) setStatus("loading", manual ? "手动刷新中…" : "更新行情中…");
 
-      // GitHub Pages: prefer same-origin data/quotes.json (updated by Actions)
-      const staticBundle = await loadStaticQuotes();
-      let usedStatic = false;
-      if (staticBundle) {
-        const n = applyStaticQuotes(staticBundle);
-        if (n > 0) {
-          usedStatic = true;
-          // 手动新增的标的可能不在 quotes.json，补拉一遍
-          await fetchMissingQuotes(holdings, errors);
-          quotesSettled = true;
-          renderCards();
-          renderSummary();
-          el("lastUpdated").textContent = staticBundle.updatedAt
-            ? String(staticBundle.updatedAt).replace("T", " ").slice(0, 19) + " CST"
-            : shanghaiNow();
-          if (errors.length) {
-            setStatus(
-              "ok",
-              `${lastDataSourceLabel ? "行情来自 " + lastDataSourceLabel : "quotes.json 已更新"}；手动标的暂无现价：${errors.join("、")}（可展开卡片点「加入定时行情」）`
-            );
-          } else {
-            setStatus("ok", lastDataSourceLabel ? `行情来自 ${lastDataSourceLabel}（${lastDataSourceLabel === "云端快照" ? "远端不可用，显示托管快照" : "约每 15 分钟更新"}）` : "已从 quotes.json 更新（Actions 约每 15 分钟）");
-          }
-          fetching = false;
-          el("refreshBtn").disabled = false;
-          scheduleNext();
-          return;
+      const filled = new Set();
+      const fallbackNames = [];
+      let tencentDown = false;
+      let needHkd = true;
+      let needCny = true;
+
+      try {
+        if (manual || !lastDailyPnlAt || Date.now() - lastDailyPnlAt > 60000) {
+          await loadDailyPnl();
+          lastDailyPnlAt = Date.now();
         }
-      }
 
-      await Promise.all(
-        holdings.map(async (h) => {
+        const tq = window.TencentQuotes;
+        if (!tq) {
+          tencentDown = true;
+        } else {
           try {
-            const json = await fetchYahoo(h.yahoo);
-            const quote = parseQuote(json);
-            lastGood[h.id] = { ...quote, error: false, fetchedAt: new Date(), source: "live" };
-            cacheQuoteForHolding(h, quote);
+            const codes = [];
+            const codeById = {};
+            for (const h of holdings) {
+              const code = tq.tencentCode(h.yahoo || h.ticker, h.currency);
+              codeById[h.id] = code;
+              if (code) codes.push(code);
+            }
+            codes.push(tq.tencentCode("USDHKD=X"), tq.tencentCode("USDCNY=X"));
+            const payload = await tq.fetchBatch(codes);
+            for (const h of holdings) {
+              const code = codeById[h.id];
+              const quote = code ? tq.parseEquity(payload[code]) : null;
+              if (!quote) continue;
+              rememberQuote(h, quote, "tencent");
+              filled.add(h.id);
+            }
+            const fxH = tq.parseFx(payload.fxUSDHKD);
+            const fxC = tq.parseFx(payload.fxUSDCNY);
+            if (fxH || fxC) {
+              lastFx = {
+                hkd: fxH ? fxH.price : (lastFx && lastFx.hkd != null ? lastFx.hkd : null),
+                cny: fxC ? fxC.price : (lastFx && lastFx.cny != null ? lastFx.cny : null),
+                fetchedAt: new Date(),
+                error: !fxH || !fxC,
+                source: "tencent",
+              };
+            }
+            needHkd = !(fxH && fxH.price);
+            needCny = !(fxC && fxC.price);
           } catch (err) {
-            errors.push(h.ticker || h.yahoo);
-            if (lastGood[h.id]) {
-              lastGood[h.id] = { ...lastGood[h.id], error: true };
+            tencentDown = true;
+          }
+        }
+
+        if (tencentDown && lastFx) {
+          if (lastFx.hkd != null) needHkd = false;
+          if (lastFx.cny != null) needCny = false;
+        }
+
+        // 整批失败时保留上一笔腾讯价，不用旧的 quotes.json 盖掉。
+        // 只有「这次有响应但没有这只」或「还没有任何价」才走备用源。
+        const missingHoldings = () => holdings.filter((h) => {
+          if (filled.has(h.id)) return false;
+          if (!tencentDown) return true;
+          const q = lastGood[h.id];
+          return !(q && q.price != null);
+        });
+        if (missingHoldings().length || needHkd || needCny) {
+          const staticBundle = await loadStaticQuotes();
+          if (staticBundle) {
+            for (const h of missingHoldings()) {
+              if (!applyStaticToHolding(staticBundle, h)) continue;
+              filled.add(h.id);
+              fallbackNames.push(h.ticker || h.yahoo);
+            }
+            if (!lastFx) lastFx = { hkd: null, cny: null, error: false };
+            if (needHkd) {
+              const n = staticFxPrice(staticBundle, "USDHKD=X");
+              if (n) { lastFx.hkd = n; needHkd = false; }
+            }
+            if (needCny) {
+              const n = staticFxPrice(staticBundle, "USDCNY=X");
+              if (n) { lastFx.cny = n; needCny = false; }
             }
           }
-        })
-      );
+        }
 
-      const fxNext = {
-        hkd: lastFx && lastFx.hkd != null ? lastFx.hkd : null,
-        cny: lastFx && lastFx.cny != null ? lastFx.cny : null,
-        fetchedAt: new Date(),
-        error: false,
-      };
-      await Promise.all(
-        FX_SYMBOLS.map(async (sym) => {
-          try {
-            const fxJson = await fetchYahoo(sym);
-            const fxQuote = parseQuote(fxJson);
-            if (sym === "USDHKD=X") fxNext.hkd = fxQuote.price;
-            if (sym === "USDCNY=X") fxNext.cny = fxQuote.price;
-          } catch (err) {
-            errors.push(sym === "USDHKD=X" ? "USD/HKD" : "USD/CNY");
+        // Yahoo 只补腾讯有响应但没有报价的代码，或手动刷新时腾讯整批失败。
+        const allowYahoo = !tencentDown || manual;
+        if (allowYahoo && (missingHoldings().length || needHkd || needCny)) {
+          await Promise.all(missingHoldings().map(async (h) => {
+            try {
+              const json = await fetchYahoo(h.yahoo);
+              const quote = parseQuote(json);
+              rememberQuote(h, quote, "yahoo");
+              filled.add(h.id);
+              fallbackNames.push(h.ticker || h.yahoo);
+            } catch (err) { /* 留给失败名单 */ }
+          }));
+          if (needHkd || needCny) {
+            await Promise.all(FX_SYMBOLS.map(async (sym) => {
+              if (sym === "USDHKD=X" && !needHkd) return;
+              if (sym === "USDCNY=X" && !needCny) return;
+              try {
+                const fxQuote = parseQuote(await fetchYahoo(sym));
+                if (!lastFx) lastFx = { hkd: null, cny: null, error: false };
+                if (sym === "USDHKD=X") { lastFx.hkd = fxQuote.price; needHkd = false; }
+                if (sym === "USDCNY=X") { lastFx.cny = fxQuote.price; needCny = false; }
+                lastFx.source = "yahoo";
+              } catch (err) { /* 汇率缺失由汇总卡提示 */ }
+            }));
           }
-        })
-      );
-      lastFx = fxNext;
+        }
 
-      quotesSettled = true;
-      renderCards();
-      renderSummary();
-      el("lastUpdated").textContent = shanghaiNow();
+        for (const h of holdings) {
+          if (filled.has(h.id) || tencentDown) continue;
+          if (lastGood[h.id] && lastGood[h.id].price != null) {
+            lastGood[h.id] = { ...lastGood[h.id], error: true };
+          }
+        }
+        if (lastFx) lastFx.error = needHkd || needCny;
 
-      if (errors.length >= holdings.length + FX_SYMBOLS.length && Object.keys(lastGood).length === 0) {
-        setStatus("error", "全部报价获取失败");
-        const note = el("fxNote");
-        note.style.display = "block";
-        note.className = "fx-note warn";
-        note.textContent =
-          "行情无法更新。" + SERVE_HINT +
-          "。电脑与手机需同一 Wi‑Fi；端口默认 8765。";
-      } else if (errors.length) {
-        setStatus("error", `部分失败：${errors.join("、")}（保留上次成功数据）`);
-      } else {
-        setStatus("live", "行情已更新");
+        quotesSettled = true;
+        const sig = bookSignature();
+        if (manual || sig !== lastBookSig) {
+          renderCards();
+          lastBookSig = sig;
+        }
+        renderSummary();
+        el("lastUpdated").textContent = shanghaiNow();
+
+        const failed = holdings.filter((h) => {
+          const q = lastGood[h.id];
+          return !(q && q.price != null);
+        }).map((h) => h.ticker || h.yahoo);
+        const keptStale = tencentDown && holdings.some((h) => !filled.has(h.id) && lastGood[h.id] && lastGood[h.id].price != null);
+        const noFx = !(lastFx && (lastFx.hkd || lastFx.cny));
+        const cadence = refreshIntervalMs() <= 3000 ? "开市每 3 秒" : "休市每 60 秒";
+        if (failed.length && filled.size === 0 && noFx && !keptStale) {
+          setStatus("error", "全部报价获取失败");
+          const note = el("fxNote");
+          note.style.display = "block";
+          note.className = "fx-note warn";
+          note.textContent = "行情无法更新。" + SERVE_HINT;
+        } else if (failed.length) {
+          setStatus("error", `部分失败：${failed.join("、")}（保留上次成功数据）`);
+        } else if (keptStale && !fallbackNames.length) {
+          setStatus("error", "腾讯财经暂不可用，显示上次报价");
+        } else if (fallbackNames.length) {
+          setStatus(
+            "ok",
+            tencentDown
+              ? "腾讯财经暂不可用，已用备用行情"
+              : `腾讯财经未覆盖：${fallbackNames.slice(0, 4).join("、")}${fallbackNames.length > 4 ? " 等" : ""}，已用备用行情`
+          );
+        } else if (manual || firstPaint) {
+          setStatus("live", `腾讯财经已更新（${cadence}）`);
+        } else {
+          setStatus("live", `腾讯财经 · ${cadence}`);
+        }
+      } finally {
+        fetching = false;
+        el("refreshBtn").disabled = false;
+        scheduleNext();
       }
-
-      fetching = false;
-      el("refreshBtn").disabled = false;
-      scheduleNext();
     }
 
     function updateCountdown() {
@@ -3544,10 +3640,11 @@
     function scheduleNext() {
       if (refreshTimer) clearTimeout(refreshTimer);
       if (countdownTimer) clearInterval(countdownTimer);
-      nextRefreshAt = Date.now() + REFRESH_MS;
+      const wait = refreshIntervalMs();
+      nextRefreshAt = Date.now() + wait;
       updateCountdown();
       countdownTimer = setInterval(updateCountdown, 1000);
-      refreshTimer = setTimeout(() => refreshAll(false), REFRESH_MS);
+      refreshTimer = setTimeout(() => refreshAll(false), wait);
     }
 
     /* Install hint */

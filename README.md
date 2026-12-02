@@ -10,7 +10,7 @@
 
 持仓可按券商账户分组（如富途、平安证券、招商永隆、中信国际等），同一标的可在不同账户各记一行、不合并。支持美股、港股、A 股；港股与 A 股报价会按汇率折算成美元，与美股在同一套汇总里查看。
 
-一开始是单页 HTML，后来做成手机友好的 H5，并加上 PWA（可「添加到主屏幕」）。浏览器里直接请求 Yahoo 会被 CORS 拦住，所以线上改成：GitHub Actions 大约每 15 分钟拉一次行情，写入 `data/quotes.json`，页面优先读这个静态文件。
+一开始是单页 HTML，后来做成手机友好的 H5，并加上 PWA（可「添加到主屏幕」）。现价由页面直接请求腾讯财经的免密钥接口（见下方「行情频率」）。GitHub Actions 仍约每 15 分钟把同一接口的快照写入 `data/quotes.json`，只在腾讯请求失败、或某个代码腾讯没有报价时作备用。
 
 页面有轻量登录门禁，仅保存在本机浏览器，不构成真实服务端鉴权。GitHub Pages 上的本机账号是 **danny / 123**。
 
@@ -45,9 +45,9 @@
 - 币种自动对应市场：USD→美股、HKD→港股、CNY→A股（与现有市场筛选一致）
 - 手动持仓只保存在本机浏览器 `localStorage`，不会写入 GitHub 仓库
 - 仅手动条目可编辑 / 删除；内置持仓仍由仓库维护
-- **行情来源**：GitHub Actions 定时写入 `data/quotes.json`（内置列表 + `data/extra-symbols.json`）。浏览器读不到你的 localStorage，所以**新代码默认不在定时列表里**
-- 页面会尝试用公共代理即时补拉缺失行情，并缓存到本机；若仍无现价，展开该卡片点 **「加入定时行情」**（会打开 GitHub Issue，标题形如 `watchlist: AAPL`），合并进 `extra-symbols.json` 后约 15 分钟内开始更新
-- 也可以直接把 Yahoo 代码发给看板管理员，代为写入 `data/extra-symbols.json`
+- **行情来源**：页面批量请求腾讯财经 `https://qt.gtimg.cn/q=<codes>&fmt=json`。持仓里仍保存原来的代码（`PDD`、`0700.HK`、`300629.SZ`、`600519.SS`），请求前再换成腾讯代码。浏览器读不到你的 localStorage，所以**新代码默认不在备用快照列表里**，但只要腾讯认这个代码，页面自己就能报价
+- 腾讯没有的代码会改读 `data/quotes.json`，手动刷新时再试 Yahoo。若仍无现价，展开该卡片点 **「加入定时行情」**（会打开 GitHub Issue，标题形如 `watchlist: AAPL`），合并进 `extra-symbols.json` 后，备用快照约 15 分钟内开始带上它
+- 也可以直接把代码发给看板管理员，代为写入 `data/extra-symbols.json`
 - **SPCX（SpaceX）**：定时行情键就是 Yahoo `SPCX`（Nasdaq，报价币种 USD）。chart 接口对 `SPACE` 和 `SPACEX` 返回 404，不能拿来替代。中信国际这行用 `SPCX`，和券商代码一致，卡片会正常出报价。
 - **SPY**：标准 Yahoo 键 `SPY`（NYSE Arca 的 SPDR S&P 500 ETF，报价币种 USD）。
 
@@ -56,11 +56,39 @@
 - **网页（GitHub Pages）**：https://dannywang0822.github.io/portfolio-tracker/
 - **源码仓库**：https://github.com/Dannywang0822/portfolio-tracker
 
-行情更新后，刷新页面即可看到最新报价（Yahoo 本身可能有延迟）。
+行情更新后，打开页面即可看到报价。开市时页面大约每 3 秒自己拉一次，不必手刷。
+
+## 行情频率
+
+接口没有密钥，也没有腾讯公布的 SLA。下面把「源本身多久出一笔新快照」和「这个页面多久去拉一次」分开。
+
+页面用的地址（浏览器可直连，响应头含 `Access-Control-Allow-Origin: *`，正文是 GBK 的 JSON）：
+
+```text
+https://qt.gtimg.cn/q=sz300629,r_hk01519,usPDD,fxUSDHKD&fmt=json
+```
+
+| 市场 | 腾讯代码 | 源的刷新 / 延迟 | 依据 |
+|---|---|---|---|
+| A 股、沪深 ETF | `sh` / `sz` + 6 位 | 交易时段大约每 **3 秒** 一笔 Level-1 快照。这个 HTTP 接口是拉取最新快照（`Cache-Control: max-age=0`），不是推送 | 沪深 Level-1 快照周期为 3 秒；公开说明把该接口称作秒级、约 3 秒粒度（[Cavno，2026-07-27](https://www.cavno.org/investing/research/stock-data-sources/)、[股票查询技能，2026-05-11](https://skillhub.360.com/skills/tjefferson/stock-price-query)） |
+| 港股 | `r_hk` + 5 位（本页使用） | 2026-12-02 港股下午盘实测，`r_hk00700` 的时间戳距北京时间 **1–3 秒**，价格与无前缀系列不同 | 同一次请求里的无前缀 `hk00700` 滞后约 **15 分 6 秒–15 分 12 秒**。这与港交所基础行情「对外展示至少延迟 15 分钟」的说法一致（[Cavno 2026-07-27 实测滞后 15 分 03 秒](https://www.cavno.org/investing/research/stock-data-sources/)、[jetz，2023](https://www.cnblogs.com/jetz/p/17367498.html)） |
+| 美股 | `us` + 代码 | **没有**一份腾讯官方延迟说明。二手资料有的写免费美股约 15 分钟；2026-07-10 常规交易时段对照 Nasdaq 公开报价，`qt.gtimg.cn` 的 `us` 快照滞后约 **0–40 秒**，不是 15 分钟 | [盘中交叉验证，2026-07-10](https://github.com/chenyanchong321/us-stock-notes/blob/main/%E7%9B%98%E4%B8%AD%E8%A1%8C%E6%83%85%E6%BA%90%E5%AE%9E%E6%B5%8B%E7%BB%93%E8%AE%BA.md)。2026-12-02 15:24（北京，美股已收）本仓库抽样：`usPDD` / `usTSLA` / `usSPY` / `usSPCX` 的时间戳停在美东 `2026-12-01 16:00:01`，`usNVO` / `usCAG` 为 `16:04:44`，只能说明休市后字段 3 是常规收盘价 |
+| 汇率 | `fxUSDHKD`、`fxUSDCNY` | 同一接口，字段 3 为价格、字段 5 为时间。2026-12-02 15:23 时间戳仍在走 | 现价够把港股、A 股折成美元。腾讯没有单独的 `USDHKD=X` 这种 Yahoo 键 |
+
+字段（`~` 或 `fmt=json` 数组，下标从 0 起）：现价 `3`，昨收 `4`，行情时间 `30`，涨跌幅% `32`。返回里没有单独的序号字段，时间戳就是快照标记。A 股时间是 `YYYYMMDDHHMMSS`（北京时间，收盘后仍会往前走，所以它是快照生成时间，不是最后一笔成交时间）。港股是 `YYYY/MM/DD HH:MM:SS`（香港时间）。美股是 `YYYY-MM-DD HH:MM:SS`（美东时间）。
+
+页面自己的轮询（`tencent-quotes.js` 的 `POLL_OPEN_MS` / `POLL_CLOSED_MS`）：
+
+- 任一市场处于常规交易或盘前：每 **3 秒**
+- 三市都不是常规交易、也不是盘前（含午休、收盘、周末）：每 **60 秒**
+
+原先的 15 分钟是 `index.html` 里的 `REFRESH_MS = 15 * 60 * 1000`，和 Actions 的 `*/15 * * * *` 对齐，不是 Yahoo 或腾讯的刷新周期。Actions 现在仍每 15 分钟跑 `scripts/fetch_quotes.py`，但只更新备用的 `data/quotes.json`。
+
+当前持仓里的 A 股、沪深 ETF、港股、美股（含 `SPCX`）以及两对汇率，这次抽样都能从该接口拿到价格。备用的 Yahoo 路径只留给腾讯没有的代码。
 
 ## 本地预览
 
-需要实时代理 Yahoo（不依赖 Actions 的 JSON）时：
+页面在浏览器里直接请求腾讯财经，不依赖本机代理：
 
 ```bash
 python3 serve.py
@@ -74,7 +102,7 @@ python3 serve.py
 python3 scripts/fetch_quotes.py
 ```
 
-会更新 `data/quotes.json`。线上由工作流 `.github/workflows/update-quotes.yml` 定时跑同样的脚本。
+会用腾讯财经更新 `data/quotes.json`。线上由工作流 `.github/workflows/update-quotes.yml` 定时跑同样的脚本，作为备用快照。
 
 ## 日盈亏（T0·三市收盘后）
 

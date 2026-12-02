@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch Yahoo quotes
+      - name: Fetch Tencent quotes
         run: python3 scripts/fetch_quotes.py
       - name: Commit if changed
         id: commit
