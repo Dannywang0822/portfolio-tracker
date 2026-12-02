@@ -1,7 +1,7 @@
 {
   "name": "持仓跟踪",
   "short_name": "持仓",
-  "description": "多账户持仓跟踪（含平安证券），手机 H5 / PWA，约每 15 分钟刷新",
+  "description": "多账户持仓跟踪（含平安证券），手机 H5 / PWA，开市每 3 秒从腾讯财经刷新",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

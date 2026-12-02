@@ -33,7 +33,7 @@ YAHOO_CHART_HOSTS = (
     "https://query2.finance.yahoo.com",
 )
 
-# Short TTL cache: portfolio refreshes every 15m; avoids Yahoo 429
+# Short TTL cache for the Yahoo fallback proxy. The page's primary quotes come from Tencent.
 QUOTE_CACHE: dict[str, tuple[float, int, bytes, str]] = {}
 CACHE_TTL_SEC = 60.0
 
