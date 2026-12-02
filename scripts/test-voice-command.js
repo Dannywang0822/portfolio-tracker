@@ -115,7 +115,17 @@ const missPrice = parse("中信 TSLA 加仓 100股");
 check(!missPrice.ok && /价格/.test(missPrice.message) && /成本/.test(missPrice.hint), "买入缺价格");
 
 const unknown = parse("买入 XYZ 10股 成本 1");
-check(!unknown.ok && /没有找到/.test(unknown.message), "未知代码");
+check(!unknown.ok && /账户/.test(unknown.message + unknown.hint), "新代码缺账户: " + unknown.message);
+const opened = one("中信 苹果 AAPL 加仓 100股 成本 230");
+check(opened.op === "create" && opened.action === "买入" && opened.account === "citic", "买入新股票会建仓");
+check(opened.name === "苹果" && opened.yahoo === "AAPL" && opened.currency === "USD", "新股票名称代码币种");
+check(opened.sharesBefore === 0 && opened.sharesAfter === 100 && opened.avgCostAfter === 230, "新股票按成交股数和成本入池");
+const otherAcct = one("平安 PDD 加仓 10股 成本 90");
+check(otherAcct.op === "create" && otherAcct.account === "pingan" && otherAcct.name === "拼多多" && otherAcct.sharesAfter === 10, "别的账户已有的代码在本账户是新行");
+const noSellNew = parse("平安 PDD 卖出 10股");
+check(!noSellNew.ok && /没有/.test(noSellNew.message), "没有持仓不能卖: " + noSellNew.message);
+const badNewCcy = parse("平安 600000 加仓 10股 成本 10 美元");
+check(!badNewCcy.ok && /人民币/.test(badNewCcy.message), "新股票也要币种对市场");
 
 const hand = parse("卖出 0981 10手");
 check(!hand.ok && /手/.test(hand.message) && /股/.test(hand.hint), "手要改成股");
@@ -193,6 +203,37 @@ const page = require("fs").readFileSync(require("path").join(__dirname, "..", "i
 check(/const TXN_KEY = "pt-trade-log"/.test(page), "明细 key 不叫 portfolio，避免被当成持仓捡回");
 check(/h\.atShanghai \|\| h\.undo/.test(page), "恢复逻辑会跳过交易记录");
 check(/function scrubIdFromBackups/.test(page), "撤销内置覆盖时清掉备份，避免立刻被恢复");
+check(!page.includes('id="tradeBtn"') && !page.includes('id="tradeModal"'), "口令和填表不是两个入口");
+check(!page.includes('id="addHoldingBtn"'), "没有单独的＋新增按钮");
+check(page.includes(">新增交易<"), "入口文案是新增交易");
+const panel = page.slice(page.indexOf('id="vcModal"'), page.indexOf('id="txnModal"'));
+check(panel.includes('id="vcInput"') && panel.includes('id="trSide"') && panel.includes('id="vcPreview"'), "口令、填表、预览在同一个面板");
+check(panel.includes('id="vcConfirm"'), "同一个确认按钮");
+
+const buyCmd = VC.buildTradeCommand({ accountLabel: "中信", ticker: "TSLA", side: "buy", shares: 100, price: 410 });
+check(buyCmd === "中信 TSLA 加仓 100股 成本 410", "交易表单买入口令 " + buyCmd);
+const buyParsed = VC.parseVoiceCommand(buyCmd, HOLDINGS);
+check(buyParsed.ok && buyParsed.changes[0].id === "tsla-citic" && buyParsed.changes[0].sharesAfter === 1189, "买入口令走解析");
+
+const sellCmd = VC.buildTradeCommand({ accountLabel: "富途", ticker: "0981", side: "sell", shares: 1000 });
+check(sellCmd === "富途 卖出 0981 1000股", "交易表单卖出口令");
+const sellParsed = VC.parseVoiceCommand(sellCmd, HOLDINGS);
+check(sellParsed.ok && sellParsed.changes[0].sharesAfter === 4000 && sellParsed.changes[0].avgCostAfter === 109.4, "卖出口令走解析");
+
+const clearCmd = VC.buildTradeCommand({ ticker: "COIN", side: "clear" });
+check(clearCmd === "清仓 COIN" && VC.parseVoiceCommand(clearCmd, HOLDINGS).ok, "清仓口令走解析");
+
+const halfCmd = VC.buildTradeCommand({ accountLabel: "富途", ticker: "PDD", side: "sell", fraction: "一半" });
+check(halfCmd === "富途 卖掉一半 PDD", "比例口令 " + halfCmd);
+check(VC.parseVoiceCommand(halfCmd, HOLDINGS).changes[0].sharesAfter === 835.5, "一半走解析");
+
+const noPrice = VC.buildTradeCommand({ accountLabel: "中信", ticker: "TSLA", side: "buy", shares: 100 });
+const noPriceParsed = VC.parseVoiceCommand(noPrice, HOLDINGS);
+check(!noPriceParsed.ok && /成本|价格/.test(noPriceParsed.hint || noPriceParsed.message), "缺价格用解析提示");
+
+const ambCmd = VC.buildTradeCommand({ ticker: "PDD", side: "buy", shares: 200, price: 120 });
+const ambParsed = VC.parseVoiceCommand(ambCmd, HOLDINGS);
+check(!ambParsed.ok && /账户/.test(ambParsed.hint || ""), "缺账户用解析提示 " + ambParsed.hint);
 
 if (failed) {
   console.error(failed + " failed");

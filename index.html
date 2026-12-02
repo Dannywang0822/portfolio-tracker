@@ -1163,6 +1163,49 @@
     button#cmdBtn {
       flex-shrink: 0;
     }
+    .vc-modes { display: flex; gap: 6px; margin: 0 0 12px; }
+    .vc-modes button {
+      appearance: none;
+      height: 32px;
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .vc-modes button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent, #fff);
+    }
+    #vcCmdPane[hidden],
+    #vcFormPane[hidden] { display: none !important; }
+    .sym-note { min-height: 1.15em; margin: 0 0 8px; color: var(--muted); font-size: 0.75rem; }
+    .sym-picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+    .sym-picker[hidden] { display: none !important; }
+    .sym-picker button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.75rem;
+      font-weight: 650;
+      padding: 6px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    #hmPosRow[hidden],
+    #trQtyRow[hidden],
+    #trPriceField[hidden],
+    #trSharesField[hidden] { display: none !important; }
 
     button#logoutBtn {
       margin-left: 0;
@@ -1452,7 +1495,9 @@
       .chip { padding: 10px 12px; min-height: 44px; font-size: 0.78rem; }
       .card { min-height: 140px; padding: 11px 10px 9px; }
       .brand p { font-size: 0.72rem; }
-      .brand-row .toolbar-actions { flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
+      .brand-row { flex-wrap: wrap; align-items: flex-start; }
+      .brand-row .brand { flex: 1 1 100%; }
+      .brand-row .toolbar-actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; max-width: none; margin-top: 6px; }
       .brand-row .toolbar-actions > button { height: 32px; min-height: 32px; padding: 0 10px; font-size: 0.74rem; }
       .brand h1 { font-size: 1.05rem; }
       button#logoutBtn { padding: 0 10px; }
@@ -1584,7 +1629,7 @@
     }
 
   </style>
-  <link rel="stylesheet" href="./daynight.css?v=55" />
+  <link rel="stylesheet" href="./daynight.css?v=58" />
   <script src="./daynight.js?v=52"></script>
 </head>
 <body>
@@ -1675,9 +1720,8 @@
           <p>富途 / 平安 / 招商永隆</p>
         </div>
         <div class="toolbar-actions">
-          <button type="button" id="cmdBtn" title="口令改仓">口令</button>
+          <button type="button" id="cmdBtn" title="口令或填表记一笔">新增交易</button>
           <button type="button" id="refreshBtn">刷新</button>
-          <button type="button" id="addHoldingBtn">＋新增</button>
           <button type="button" id="logoutBtn" title="退出登录">退出</button>
         </div>
       </div>
@@ -1884,14 +1928,16 @@
         <label for="hmYahoo">代码 / Yahoo 代码</label>
         <input id="hmYahoo" name="yahoo" type="text" required maxlength="32" placeholder="例如 AAPL、0700.HK、600519.SS" />
       </div>
-      <div class="hm-row">
+      <p class="sym-note" id="hmLookupNote" aria-live="polite"></p>
+      <div class="sym-picker" id="hmPicker" hidden></div>
+      <div class="hm-row" id="hmPosRow">
         <div class="hm-field">
           <label for="hmShares">股数</label>
-          <input id="hmShares" name="shares" type="number" required min="0" step="any" placeholder="100" />
+          <input id="hmShares" name="shares" type="number" min="0" step="any" placeholder="100" />
         </div>
         <div class="hm-field">
           <label for="hmAvgCost">成本均价</label>
-          <input id="hmAvgCost" name="avgCost" type="number" required min="0" step="any" placeholder="10.5" />
+          <input id="hmAvgCost" name="avgCost" type="number" min="0" step="any" placeholder="10.5" />
         </div>
       </div>
       <div class="hm-field">
@@ -1922,43 +1968,106 @@
 
   <div class="holding-modal" id="vcModal" hidden>
     <div class="holding-modal-card" role="dialog" aria-modal="true" aria-labelledby="vcTitle">
-      <h2 id="vcTitle">口令改仓</h2>
-      <p class="modal-sub">语音只填入文字。核对后点解析，再点确认才会保存。</p>
+      <h2 id="vcTitle">新增交易</h2>
+      <p class="modal-sub" id="vcSub">口令或填表都会生成同一句，核对预览后再确认。确认之前不会保存。</p>
+      <div class="vc-modes" role="tablist" aria-label="记入方式">
+        <button type="button" id="vcModeCmd" class="active" role="tab" aria-selected="true">口令</button>
+        <button type="button" id="vcModeForm" role="tab" aria-selected="false">填表</button>
+      </div>
       <form id="vcForm" autocomplete="off">
-        <div class="hm-field">
-          <label for="vcInput">识别结果（可修改）</label>
-          <div class="vc-input-row">
-            <input id="vcInput" type="text" maxlength="240" placeholder="账户 + 股票 + 买入/卖出/清仓 + 股数 + 成本" />
-            <button type="button" id="vcMic" aria-pressed="false" aria-label="语音输入">语音</button>
+        <div id="vcCmdPane">
+          <div class="hm-field">
+            <label for="vcInput">识别结果（可修改）</label>
+            <div class="vc-input-row">
+              <input id="vcInput" type="text" maxlength="240" placeholder="账户 + 股票 + 买入/卖出/清仓 + 股数 + 成本" />
+              <button type="button" id="vcMic" aria-pressed="false" aria-label="语音输入">语音</button>
+            </div>
+          </div>
+          <p class="vc-guide" id="vcNoMic" hidden>当前浏览器不支持语音，请直接打字。</p>
+          <div class="vc-guide">
+            <div><strong>账户</strong>　富途、平安、招商永隆（永隆）、中信国际（中信）</div>
+            <div><strong>动作</strong>　买入 / 加仓、卖出 / 减仓、清仓、新增</div>
+            <div>也可以说一半、三分之一、百分之二十，以及一百、两千、一万。点例子只填入文字，不会保存。</div>
+          </div>
+          <div class="vc-examples">
+            <button type="button" data-vc-example="中信 TSLA 加仓 100股 成本 410">中信 TSLA 加仓 100股 成本 410</button>
+            <button type="button" data-vc-example="卖出 0981 1000股">卖出 0981 1000股</button>
+            <button type="button" data-vc-example="减仓 泡泡玛特 500">减仓 泡泡玛特 500</button>
+            <button type="button" data-vc-example="清仓 COIN">清仓 COIN</button>
+            <button type="button" data-vc-example="新增 招商永隆 AAPL 100股 成本 230 美元">新增 招商永隆 AAPL 100股 成本 230 美元</button>
+          </div>
+          <div class="hm-actions">
+            <button type="submit" class="primary" id="vcParse">解析</button>
           </div>
         </div>
-        <p class="vc-guide" id="vcNoMic" hidden>当前浏览器不支持语音，请直接打字。</p>
-        <div class="vc-guide">
-          <div><strong>账户</strong>　富途、平安、招商永隆（永隆）、中信国际（中信）</div>
-          <div><strong>动作</strong>　买入 / 加仓、卖出 / 减仓、清仓、新增</div>
-          <div>也可以说一半、三分之一、百分之二十，以及一百、两千、一万。点下面的例子会填入文字，不会保存。</div>
-        </div>
-        <div class="vc-examples">
-          <button type="button" data-vc-example="中信 TSLA 加仓 100股 成本 410">中信 TSLA 加仓 100股 成本 410</button>
-          <button type="button" data-vc-example="卖出 0981 1000股">卖出 0981 1000股</button>
-          <button type="button" data-vc-example="减仓 泡泡玛特 500">减仓 泡泡玛特 500</button>
-          <button type="button" data-vc-example="清仓 COIN">清仓 COIN</button>
-          <button type="button" data-vc-example="新增 招商永隆 AAPL 100股 成本 230 美元">新增 招商永隆 AAPL 100股 成本 230 美元</button>
-        </div>
-        <p class="vc-status" id="vcStatus" aria-live="polite"></p>
-        <p class="hm-error" id="vcError" role="alert"></p>
-        <div class="hm-actions">
-          <button type="button" id="vcClose">关闭</button>
-          <button type="submit" class="primary" id="vcParse">解析</button>
+      </form>
+      <form id="tradeForm" autocomplete="off">
+        <div id="vcFormPane" hidden>
+          <div class="hm-field">
+            <label for="trAccount">账户</label>
+            <select id="trAccount" name="account">
+              <option value="futu">富途</option>
+              <option value="pingan">平安</option>
+              <option value="winglung">招商永隆</option>
+              <option value="citic">中信国际</option>
+            </select>
+          </div>
+          <div class="hm-field">
+            <label for="trName">名称</label>
+            <input id="trName" type="text" maxlength="64" placeholder="例如 特斯拉、泡泡玛特" />
+          </div>
+          <div class="hm-field">
+            <label for="trYahoo">代码</label>
+            <input id="trYahoo" type="text" maxlength="32" placeholder="例如 TSLA、0981、300629" />
+          </div>
+          <p class="sym-note" id="trLookupNote" aria-live="polite"></p>
+          <div class="sym-picker" id="trPicker" hidden></div>
+          <div class="hm-field">
+            <label for="trSide">方向</label>
+            <select id="trSide" name="side">
+              <option value="buy">买入</option>
+              <option value="sell">卖出</option>
+              <option value="clear">清仓</option>
+            </select>
+          </div>
+          <div class="hm-row" id="trQtyRow">
+            <div class="hm-field">
+              <label for="trFraction">数量</label>
+              <select id="trFraction">
+                <option value="">股数</option>
+                <option value="一半">一半</option>
+                <option value="三分之一">三分之一</option>
+                <option value="百分之二十">百分之二十</option>
+              </select>
+            </div>
+            <div class="hm-field" id="trSharesField">
+              <label for="trShares">股数</label>
+              <input id="trShares" type="number" min="0" step="any" placeholder="100" />
+            </div>
+          </div>
+          <div class="hm-field" id="trPriceField">
+            <label for="trPrice">买入价格</label>
+            <input id="trPrice" type="number" min="0" step="any" placeholder="410" />
+          </div>
+          <p class="vc-note">预览会把这张表收成一句口令，再用同一个解析。</p>
+          <div class="hm-actions">
+            <button type="submit" class="primary" id="trSubmit">预览</button>
+          </div>
         </div>
       </form>
+      <p class="vc-status" id="vcStatus" aria-live="polite"></p>
+      <p class="hm-error" id="vcError" role="alert"></p>
       <div id="vcPreview" hidden>
         <div id="vcPreviewList"></div>
+        <p class="vc-note" id="vcSentence"></p>
         <p class="vc-note">上面是将要写入的变动。确认后才保存，取消则放弃。</p>
         <div class="hm-actions">
           <button type="button" id="vcCancel">取消</button>
           <button type="button" class="primary" id="vcConfirm">确认写入</button>
         </div>
+      </div>
+      <div class="hm-actions">
+        <button type="button" id="vcClose">关闭</button>
       </div>
     </div>
   </div>
@@ -2012,7 +2121,8 @@
   <script src="./cloudbase-auth.js?v=52"></script>
   <script src="./market-hours.js?v=52"></script>
   <script src="./tencent-quotes.js?v=53"></script>
-  <script src="./voice-command.js?v=54"></script>
+  <script src="./symbol-lookup.js?v=55"></script>
+  <script src="./voice-command.js?v=57"></script>
   <script>
     const HOLDINGS = [
       {
@@ -3230,7 +3340,7 @@
                 <span class="${priceCls}">${priceFace}</span>
                 <span class="day ${priceCls}">${dayFace}</span>
               </div>
-              <div class="card-meta">${fmtNum(h.shares, 0)} 股 · 成本 ${fmtMoney(h.avgCost, h.currency)}</div>
+              <div class="card-meta">${h.shares > 0 ? `${fmtNum(h.shares, 0)} 股 · 成本 ${fmtMoney(h.avgCost, h.currency)}` : "0 股"}</div>
             </div>
             ${meter.replace("__MV__", mvText)}
             <div class="card-more">
@@ -3924,35 +4034,177 @@
     /* Manual add / edit holdings (localStorage only) */
     function openHoldingModal(editHolding) {
       const modal = el("holdingModal");
-      const form = el("holdingForm");
       el("hmError").classList.remove("show");
       el("hmError").textContent = "";
-      if (editHolding) {
-        el("holdingModalTitle").textContent = "编辑持仓";
-        const sub = el("holdingModalSub");
-        if (sub) sub.textContent = "可改名称、代码、股数、成本、账户 · 保存后云端实时同步 · 同票不同券商请分行";
-        el("hmEditId").value = editHolding.id;
-        el("hmName").value = editHolding.name;
-        el("hmYahoo").value = editHolding.yahoo;
-        el("hmShares").value = editHolding.shares;
-        el("hmAvgCost").value = editHolding.avgCost;
-        el("hmCurrency").value = ["USD", "HKD", "CNY"].includes(editHolding.currency) ? editHolding.currency : "";
-        el("hmAccount").value = editHolding.account || "futu";
-      } else {
-        el("holdingModalTitle").textContent = "新增持仓";
-        const sub = el("holdingModalSub");
-        if (sub) sub.textContent = "可随意新增 · 登录后实时同步到云端（多端一致）";
-        el("hmEditId").value = "";
-        form.reset();
-        el("hmCurrency").value = "";
-        el("hmAccount").value = "futu";
-      }
+      if (el("hmLookupNote")) el("hmLookupNote").textContent = "";
+      if (el("hmPicker")) { el("hmPicker").hidden = true; el("hmPicker").innerHTML = ""; }
+      if (!editHolding) return;
+      if (el("hmPosRow")) el("hmPosRow").hidden = false;
+      el("hmShares").required = true;
+      el("hmAvgCost").required = true;
+      el("holdingModalTitle").textContent = "编辑持仓";
+      const sub = el("holdingModalSub");
+      if (sub) sub.textContent = "可改名称、代码、股数、成本、账户 · 同票不同券商请分行";
+      el("hmEditId").value = editHolding.id;
+      el("hmName").value = editHolding.name;
+      el("hmYahoo").value = editHolding.yahoo;
+      el("hmShares").value = editHolding.shares;
+      el("hmAvgCost").value = editHolding.avgCost;
+      el("hmCurrency").value = ["USD", "HKD", "CNY"].includes(editHolding.currency) ? editHolding.currency : "";
+      el("hmAccount").value = editHolding.account || "futu";
       modal.hidden = false;
       el("hmName").focus();
     }
 
     function closeHoldingModal() {
       el("holdingModal").hidden = true;
+    }
+
+    function looksLikeCode(q) {
+      return /^[A-Za-z]{1,8}(?:\.[A-Za-z]{1,4})?$/.test(q) || /^\d{1,6}(?:\.(?:HK|SZ|SS|SH))?$/i.test(q);
+    }
+
+    function bindSymbolFields(cfg) {
+      let lock = false;
+      let timer = 0;
+      let seq = 0;
+      function applyMatch(m) {
+        lock = true;
+        if (m.name) cfg.nameEl.value = m.name;
+        if (m.yahoo) cfg.codeEl.value = m.yahoo;
+        if (cfg.currencyEl && m.currency && !cfg.currencyEl.value) cfg.currencyEl.value = m.currency;
+        lock = false;
+      }
+      function paintPicker(matches) {
+        cfg.pickerEl.hidden = false;
+        cfg.pickerEl.innerHTML = matches.map((m, i) =>
+          `<button type="button" data-pick="${i}">${escapeHtml(m.name)} · ${escapeHtml(m.yahoo)}</button>`
+        ).join("");
+        cfg.pickerEl.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            applyMatch(matches[Number(btn.getAttribute("data-pick"))]);
+            cfg.pickerEl.hidden = true;
+            cfg.pickerEl.innerHTML = "";
+            cfg.noteEl.textContent = "已填入";
+          });
+        });
+      }
+      function showResult(result, query, sourceEl, token) {
+        if (!result || result.status === "empty" || (query.length < 2 && result.status === "none")) {
+          cfg.noteEl.textContent = "";
+          cfg.pickerEl.hidden = true;
+          cfg.pickerEl.innerHTML = "";
+          return;
+        }
+        if (result.status === "one") {
+          applyMatch(result.matches[0]);
+          cfg.noteEl.textContent = "已填入匹配的名称和代码";
+          cfg.pickerEl.hidden = true;
+          cfg.pickerEl.innerHTML = "";
+          return;
+        }
+        if (result.status === "many") {
+          cfg.noteEl.textContent = "有多个匹配，请点一个";
+          paintPicker(result.matches);
+          return;
+        }
+        cfg.pickerEl.hidden = true;
+        cfg.pickerEl.innerHTML = "";
+        cfg.noteEl.textContent = "没有匹配「" + query + "」。请自己填名称和代码。";
+        if (sourceEl === cfg.codeEl && looksLikeCode(query)) fillFromTencent(query, token);
+      }
+      async function fillFromTencent(query, token) {
+        const tq = window.TencentQuotes;
+        if (!tq || !window.SymbolLookup) return;
+        const ccy = SymbolLookup.inferCurrency(query) || "";
+        const code = tq.tencentCode(query, ccy || undefined);
+        if (!code) return;
+        try {
+          const data = await tq.fetchBatch([code]);
+          if (token !== seq) return;
+          const parsed = tq.parseEquity(data[code]);
+          const match = SymbolLookup.matchFromParsedQuote(query, parsed);
+          if (!match) {
+            cfg.noteEl.textContent = "腾讯财经没有「" + query + "」。请自己填名称和代码。";
+            return;
+          }
+          applyMatch(match);
+          cfg.noteEl.textContent = "名称来自腾讯财经";
+        } catch (e) {
+          if (token === seq) cfg.noteEl.textContent = "腾讯财经暂时查不到，请自己填名称和代码。";
+        }
+      }
+      function schedule(sourceEl) {
+        if (lock) return;
+        const value = sourceEl.value.trim();
+        seq += 1;
+        const token = seq;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (!window.SymbolLookup) return;
+          if (token !== seq) return;
+          showResult(SymbolLookup.lookupSymbols(value, allHoldings()), value, sourceEl, token);
+        }, 280);
+      }
+      cfg.nameEl.addEventListener("input", () => schedule(cfg.nameEl));
+      cfg.codeEl.addEventListener("input", () => schedule(cfg.codeEl));
+    }
+
+    function syncTradeFields() {
+      const side = el("trSide").value;
+      el("trQtyRow").hidden = side === "clear";
+      el("trPriceField").hidden = side !== "buy";
+      el("trSharesField").hidden = side === "clear" || !!el("trFraction").value;
+    }
+
+    function setVcMode(mode) {
+      const form = mode === "form";
+      el("vcCmdPane").hidden = form;
+      el("vcFormPane").hidden = !form;
+      el("vcModeCmd").classList.toggle("active", !form);
+      el("vcModeForm").classList.toggle("active", form);
+      el("vcModeCmd").setAttribute("aria-selected", form ? "false" : "true");
+      el("vcModeForm").setAttribute("aria-selected", form ? "true" : "false");
+    }
+
+    function resetTradeForm(prefill) {
+      el("trLookupNote").textContent = "";
+      el("trPicker").hidden = true;
+      el("trPicker").innerHTML = "";
+      el("tradeForm").reset();
+      el("trAccount").value = "futu";
+      el("trSide").value = "buy";
+      el("trFraction").value = "";
+      el("trShares").value = "";
+      el("trPrice").value = "";
+      if (prefill) {
+        if (prefill.account) el("trAccount").value = prefill.account;
+        if (prefill.name) el("trName").value = prefill.name;
+        if (prefill.yahoo) el("trYahoo").value = prefill.yahoo;
+      }
+      syncTradeFields();
+    }
+
+    function submitTradeForm(e) {
+      e.preventDefault();
+      clearVoiceError();
+      if (!window.VoiceCommand || !VoiceCommand.buildTradeCommand) {
+        el("vcError").textContent = "口令模块没有加载，请刷新页面。";
+        el("vcError").classList.add("show");
+        return;
+      }
+      const text = VoiceCommand.buildTradeCommand({
+        accountLabel: accountLabel(el("trAccount").value),
+        ticker: el("trYahoo").value.trim(),
+        name: el("trName").value.trim(),
+        side: el("trSide").value,
+        shares: el("trFraction").value ? "" : el("trShares").value.trim(),
+        fraction: el("trSide").value === "sell" ? el("trFraction").value : "",
+        price: el("trSide").value === "buy" ? el("trPrice").value.trim() : "",
+      });
+      el("vcInput").value = text;
+      if (el("vcSentence")) el("vcSentence").textContent = text ? "口令：" + text : "";
+      parseVoiceInput();
     }
 
     function upsertCustomHolding(payload) {
@@ -4029,7 +4281,22 @@
       }
     }
 
-    el("addHoldingBtn").addEventListener("click", () => openHoldingModal(null));
+    el("tradeForm").addEventListener("submit", submitTradeForm);
+    el("trSide").addEventListener("change", syncTradeFields);
+    el("trFraction").addEventListener("change", syncTradeFields);
+    bindSymbolFields({
+      nameEl: el("hmName"),
+      codeEl: el("hmYahoo"),
+      noteEl: el("hmLookupNote"),
+      pickerEl: el("hmPicker"),
+      currencyEl: el("hmCurrency"),
+    });
+    bindSymbolFields({
+      nameEl: el("trName"),
+      codeEl: el("trYahoo"),
+      noteEl: el("trLookupNote"),
+      pickerEl: el("trPicker"),
+    });
     el("hmCancel").addEventListener("click", closeHoldingModal);
     el("holdingModal").addEventListener("click", (e) => {
       if (e.target === el("holdingModal")) closeHoldingModal();
@@ -4060,10 +4327,16 @@
         return;
       }
       const yahoo = resolveHoldingYahoo({ name, yahoo: rawYahoo, ticker: rawYahoo, currency });
+      const editIdEarly = el("hmEditId").value.trim();
       const shares = Number(el("hmShares").value);
       const avgCost = Number(el("hmAvgCost").value);
       const account = normalizeAccount(el("hmAccount").value);
       const err = el("hmError");
+      if (!editIdEarly) {
+        err.textContent = "新股票请用「新增交易」，确认买入后才会入池。";
+        err.classList.add("show");
+        return;
+      }
       if (!name || !yahoo) {
         err.textContent = "请填写名称和代码";
         err.classList.add("show");
@@ -4084,7 +4357,7 @@
         err.classList.add("show");
         return;
       }
-      const editId = el("hmEditId").value.trim();
+      const editId = editIdEarly;
       const id = editId || genCustomId();
       const market = MARKET_FROM_CURRENCY[currency] || "us";
       const before = editId ? (allHoldings().find((h) => h.id === editId) || null) : null;
@@ -4101,18 +4374,19 @@
         custom: true,
       };
       upsertCustomHolding(payload);
-      recordHoldingTxn({
-        action: editId ? "编辑" : "新增",
-        before,
-        after: payload,
-        inputText: "",
-        price: avgCost,
-        quantity: shares,
-      });
+      if (editId) {
+        recordHoldingTxn({
+          action: "编辑",
+          before,
+          after: payload,
+          inputText: "",
+          price: avgCost,
+          quantity: shares,
+        });
+      }
       closeHoldingModal();
       renderCards();
       renderSummary();
-      // 新代码可能不在 quotes.json，尝试拉一次
       refreshAll(true);
     });
 
@@ -4531,11 +4805,20 @@
       undoArmedFor = "";
       if (el("txnModal")) el("txnModal").hidden = true;
     }
-    function openVcModal() {
+    function openVcModal(prefill) {
       closeTxnModal();
       closeHoldingModal();
       clearVoicePreview();
       clearVoiceError();
+      if (el("vcSentence")) el("vcSentence").textContent = "";
+      el("vcInput").value = "";
+      resetTradeForm(prefill || null);
+      setVcMode(prefill ? "form" : "cmd");
+      if (el("vcSub")) {
+        el("vcSub").textContent = prefill && prefill.fresh
+          ? "刚加入的股票已填在表里。补上股数和价格后预览，确认之前不会保存。"
+          : "口令或填表都会生成同一句，核对预览后再确认。确认之前不会保存。";
+      }
       if (el("vcStatus")) el("vcStatus").textContent = "";
       const mic = el("vcMic");
       if (!speechCtor()) {
@@ -4546,7 +4829,8 @@
         if (el("vcNoMic")) el("vcNoMic").hidden = true;
       }
       el("vcModal").hidden = false;
-      el("vcInput").focus();
+      if (prefill && prefill.yahoo) el("trShares").focus();
+      else el("vcInput").focus();
     }
     function startVoice() {
       const Ctor = speechCtor();
@@ -4617,6 +4901,7 @@
       }
       pendingVoice = { text, changes: result.changes };
       el("vcPreviewList").innerHTML = result.changes.map(renderChangeCard).join("");
+      if (el("vcSentence")) el("vcSentence").textContent = text ? "口令：" + text : "";
       el("vcPreview").hidden = false;
       el("vcStatus").textContent = "请核对下面的变动。点确认才会保存。";
       el("vcPreview").scrollIntoView({ block: "nearest" });
@@ -4696,7 +4981,9 @@
       renderTxn();
     }
 
-    el("cmdBtn").addEventListener("click", openVcModal);
+    el("cmdBtn").addEventListener("click", () => openVcModal(null));
+    el("vcModeCmd").addEventListener("click", () => setVcMode("cmd"));
+    el("vcModeForm").addEventListener("click", () => setVcMode("form"));
     el("vcClose").addEventListener("click", () => {
       el("vcInput").value = "";
       closeVcModal();
