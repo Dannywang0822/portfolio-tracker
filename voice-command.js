@@ -405,7 +405,8 @@
       if (/\.(HK|SZ|SS|SH)$/.test(up)) isTicker = true;
       else if (matchByTicker(holdings, up).length) isTicker = true;
       else if (/^\d{6}$/.test(up)) {
-        var roundLot = /000$/.test(up) && !matchByTicker(holdings, up).length && op !== "create";
+        var listed = /^[0356]/.test(up);
+        var roundLot = /000$/.test(up) && !listed && !matchByTicker(holdings, up).length && op !== "create";
         isTicker = !roundLot;
       } else if (/^\d{4,5}$/.test(up) && op === "create") isTicker = true;
       if (isTicker) tickers.push(up);
@@ -493,6 +494,90 @@
           currency: h.currency,
           account: h.account,
           market: h.market || MARKET_FROM_CURRENCY[h.currency] || "us",
+          custom: true,
+        },
+      },
+    };
+  }
+
+  function aliasYahoos(query) {
+    var found = [];
+    var q = String(query || "").replace(/\s/g, "");
+    if (!q) return found;
+    for (var a = 0; a < NAME_ALIASES.length; a++) {
+      if (!NAME_ALIASES[a].re.test(q)) continue;
+      var tickers = NAME_ALIASES[a].tickers;
+      for (var t = 0; t < tickers.length; t++) {
+        if (found.indexOf(tickers[t]) < 0) found.push(tickers[t]);
+      }
+    }
+    return found;
+  }
+
+  /** 这个账户还没有这只股票时，确认后的买入 / 新增直接建仓，不先写 0 股占位。 */
+  function buildOpenChange(opts) {
+    var account = opts.account;
+    var ticker = opts.ticker;
+    var names = opts.names || [];
+    var qty = opts.qty;
+    var price = opts.price;
+    var explicitCcy = opts.explicitCcy;
+    var softYuan = opts.softYuan;
+    var holdings = opts.holdings || [];
+    var action = opts.action || "新增";
+    var needWord = action === "新增" ? "新增" : "新开仓";
+    if (!ticker) return { error: needWord + "要写代码", hint: "例如「中信 AAPL 加仓 100股 成本 230」" };
+    if (!account) return { error: needWord + "要写账户", hint: "请说明账户：富途 / 平安 / 招商永隆 / 中信" };
+    if (!(qty > 0)) return { error: needWord + "要写股数", hint: "例如「100股」" };
+    if (!(price > 0)) return { error: needWord + "要写成本", hint: "例如「成本 230」" };
+    var inferred = inferCurrencyFromCode(ticker);
+    var currency = explicitCcy || inferred;
+    if (!currency) return { error: "请写明币种", hint: "美元、港币或人民币，并且要和市场一致" };
+    if (inferred && explicitCcy && inferred !== explicitCcy) {
+      return { error: CCY_RULE_MSG[inferred], hint: "请改成" + (inferred === "CNY" ? "人民币" : inferred === "HKD" ? "港币" : "美元") };
+    }
+    if (softYuan && inferred && inferred !== "CNY" && !explicitCcy) {
+      return { error: "「元」可能是人民币，和代码市场不一致", hint: "请写明美元、港币或人民币" };
+    }
+    var yahoo = normalizeYahooSymbol(ticker, currency);
+    var existed = holdings.filter(function (h) {
+      return h.account === account && (sameTicker(yahoo, holdingTicker(h)) || sameTicker(ticker, holdingTicker(h)));
+    });
+    if (existed.length) {
+      return {
+        error: accountLabel(account) + "已经有 " + (existed[0].ticker || yahoo),
+        hint: "请改用加仓，不要再新增一行",
+      };
+    }
+    var siblings = matchByTicker(holdings, ticker);
+    var displayName = names[0] || (siblings[0] && siblings[0].name) || yahoo;
+    return {
+      change: {
+        op: "create",
+        action: action,
+        id: null,
+        account: account,
+        accountLabel: accountLabel(account),
+        name: displayName,
+        ticker: yahoo,
+        yahoo: yahoo,
+        currency: currency,
+        sharesBefore: 0,
+        sharesAfter: round4(qty),
+        avgCostBefore: null,
+        avgCostAfter: round6(price),
+        quantity: round4(qty),
+        price: price,
+        payload: {
+          id: null,
+          name: displayName,
+          ticker: yahoo,
+          yahoo: yahoo,
+          shares: round4(qty),
+          avgCost: round6(price),
+          currency: currency,
+          account: account,
+          market: MARKET_FROM_CURRENCY[currency] || "us",
           custom: true,
         },
       },
@@ -592,77 +677,48 @@
     if (account) hits = hits.filter(function (h) { return h.account === account; });
 
     if (op === "create") {
-      if (!ticker) return { error: "新增要写代码", hint: "例如「新增 招商永隆 AAPL 100股 成本 230 美元」" };
-      if (!account) return { error: "新增要写账户", hint: "请说明账户：富途 / 平安 / 招商永隆 / 中信" };
-      if (!(qty > 0)) return { error: "新增要写股数", hint: "例如「100股」" };
-      if (!(priceR.price > 0)) return { error: "新增要写成本", hint: "例如「成本 230」" };
-      var inferred = inferCurrencyFromCode(ticker);
-      var currency = explicitCcy || inferred;
-      if (!currency) return { error: "请写明币种", hint: "美元、港币或人民币，并且要和市场一致" };
-      if (inferred && explicitCcy && inferred !== explicitCcy) {
-        return { error: CCY_RULE_MSG[inferred], hint: "请改成" + (inferred === "CNY" ? "人民币" : inferred === "HKD" ? "港币" : "美元") };
-      }
-      if (softYuan && inferred && inferred !== "CNY" && !explicitCcy) {
-        return { error: "「元」可能是人民币，和代码市场不一致", hint: "请写明美元、港币或人民币" };
-      }
-      var yahoo = normalizeYahooSymbol(ticker, currency);
-      var existed = holdings.filter(function (h) {
-        return h.account === account && (sameTicker(yahoo, holdingTicker(h)) || sameTicker(ticker, holdingTicker(h)));
+      return buildOpenChange({
+        account: account, ticker: ticker, names: names, qty: qty, price: priceR.price,
+        explicitCcy: explicitCcy, softYuan: softYuan, holdings: holdings, action: "新增",
       });
-      if (existed.length) {
-        return {
-          error: accountLabel(account) + "已经有 " + (existed[0].ticker || yahoo),
-          hint: "请改用加仓，不要新增一行",
-        };
-      }
-      var displayName = names[0] || yahoo;
-      return {
-        change: {
-          op: "create",
-          action: "新增",
-          id: null,
-          account: account,
-          accountLabel: accountLabel(account),
-          name: displayName,
-          ticker: yahoo,
-          yahoo: yahoo,
-          currency: currency,
-          sharesBefore: 0,
-          sharesAfter: round4(qty),
-          avgCostBefore: null,
-          avgCostAfter: round6(priceR.price),
-          quantity: round4(qty),
-          price: priceR.price,
-          payload: {
-            id: null,
-            name: displayName,
-            ticker: yahoo,
-            yahoo: yahoo,
-            shares: round4(qty),
-            avgCost: round6(priceR.price),
-            currency: currency,
-            account: account,
-            market: MARKET_FROM_CURRENCY[currency] || "us",
-            custom: true,
-          },
-        },
-      };
     }
 
     if (!ticker && !names.length) {
       return { error: "请说明股票代码或名称", hint: "例如 TSLA、0981、泡泡玛特、特斯拉" };
     }
     if (!hits.length) {
+      if (op === "buy") {
+        var code = ticker;
+        if (!code) {
+          var aliased = [];
+          for (var ni = 0; ni < names.length; ni++) {
+            var ys = aliasYahoos(names[ni]);
+            for (var yi = 0; yi < ys.length; yi++) if (aliased.indexOf(ys[yi]) < 0) aliased.push(ys[yi]);
+          }
+          if (aliased.length === 1) code = aliased[0];
+          else if (aliased.length > 1) return { error: "这个名称对上了多只股票", hint: "请写明代码" };
+        }
+        if (!code) {
+          return {
+            error: "没有找到「" + (names.join("") || "这只股票") + "」",
+            hint: "新开仓请写账户、代码、股数和成本，例如「中信 AAPL 加仓 100股 成本 230」",
+          };
+        }
+        return buildOpenChange({
+          account: account, ticker: code, names: names, qty: qty, price: priceR.price,
+          explicitCcy: explicitCcy, softYuan: softYuan, holdings: holdings, action: "买入",
+        });
+      }
       var what = ticker || names.join("");
       if (account) {
         return {
           error: accountLabel(account) + "里没有「" + what + "」",
-          hint: "请核对账户和代码。新开仓请说「新增 + 账户 + 代码 + 股数 + 成本」",
+          hint: "卖出和清仓只能改这个账户里已有的股票",
         };
       }
       return {
         error: "没有找到「" + what + "」",
-        hint: "请核对代码或名称。新开仓请说「新增 + 账户 + 代码 + 股数 + 成本」",
+        hint: "请核对代码或名称，并写明账户",
       };
     }
     if (hits.length > 1) {
@@ -852,7 +908,10 @@
   function buildTradeCommand(input) {
     input = input || {};
     var acct = String(input.accountLabel || "").trim();
-    var sym = String(input.ticker || input.name || "").trim();
+    var ticker = String(input.ticker || "").trim();
+    var cname = String(input.name || "").trim();
+    var sym = ticker || cname;
+    if (cname && ticker && cname.toUpperCase() !== ticker.toUpperCase()) sym = cname + " " + ticker;
     var side = input.side || "buy";
     var shares = input.shares == null ? "" : String(input.shares).trim();
     var fraction = input.fraction ? String(input.fraction).trim() : "";

@@ -2,7 +2,7 @@
  * - 壳资源：HTML/JS 网络优先（避免旧壳卡住登录门控），其余缓存优先
  * - 行情请求：网络优先，绝不把过期报价当成唯一来源
  */
-const CACHE_NAME = "portfolio-h5-shell-v56";
+const CACHE_NAME = "portfolio-h5-shell-v57";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -13,7 +13,7 @@ const SHELL_ASSETS = [
   "./market-hours.js?v=52",
   "./tencent-quotes.js?v=53",
   "./symbol-lookup.js?v=55",
-  "./voice-command.js?v=55",
+  "./voice-command.js?v=57",
   "./daynight.css?v=52",
   "./daynight.js?v=52",
   "./manifest.webmanifest",
