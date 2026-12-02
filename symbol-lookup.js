@@ -127,10 +127,100 @@
     return { name: String(parsed.name), yahoo: yahoo, ticker: yahoo, currency: currency, source: "tencent" };
   }
 
+  function namesLooselyMatch(typed, resolved) {
+    var a = String(typed || "").replace(/\s/g, "").toLowerCase();
+    var b = String(resolved || "").replace(/\s/g, "").toLowerCase();
+    if (!a || !b) return false;
+    if (a === b) return true;
+    return a.length >= 2 && b.length >= 2 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0);
+  }
+
+  /**
+   * 填表两边都写了时，必须指向同一只证券。
+   * tencentMatch 是用代码向腾讯行情问到的名称；中文名不在持仓和别名里时，无法反查全市场。
+   */
+  function validatePair(name, code, holdings, tencentMatch) {
+    var n = String(name || "").trim();
+    var c = String(code || "").trim();
+    if (!n && !c) return { ok: true, kind: "empty" };
+    var byName = n ? lookupSymbols(n, holdings) : { status: "empty", matches: [] };
+    if (n && !c) {
+      if (byName.status === "none") {
+        return {
+          ok: false,
+          kind: "need-code",
+          message: "「" + n + "」不在持仓和别名里，单靠中文名查不到全市场。请再填代码。",
+        };
+      }
+      return { ok: true, kind: "name-only", matches: byName.matches };
+    }
+    if (!n && c) return { ok: true, kind: "code-only" };
+
+    var byCode = lookupSymbols(c, holdings);
+    var codeMatches = byCode.matches.slice();
+    if (tencentMatch && tencentMatch.yahoo) {
+      var seen = false;
+      for (var s = 0; s < codeMatches.length; s++) {
+        if (sameTicker(codeMatches[s].yahoo, tencentMatch.yahoo)) seen = true;
+      }
+      if (!seen) codeMatches.push(tencentMatch);
+    }
+    var i, j;
+    for (i = 0; i < byName.matches.length; i++) {
+      for (j = 0; j < codeMatches.length; j++) {
+        if (sameTicker(byName.matches[i].yahoo, codeMatches[j].yahoo)) {
+          return {
+            ok: true,
+            kind: "agree",
+            match: codeMatches[j],
+            message: "名称和代码是同一只：" + byName.matches[i].name + " · " + codeMatches[j].yahoo,
+          };
+        }
+      }
+    }
+    if (!byName.matches.length && codeMatches.length === 1 && namesLooselyMatch(n, codeMatches[0].name)) {
+      return {
+        ok: true,
+        kind: "agree",
+        match: codeMatches[0],
+        message: "名称和代码是同一只：" + codeMatches[0].name + " · " + codeMatches[0].yahoo,
+      };
+    }
+    if (!byName.matches.length && !codeMatches.length) {
+      return {
+        ok: false,
+        kind: "unknown",
+        message: "名称「" + n + "」不在持仓和别名里，代码「" + c + "」也没有查到。请改成能对上的名称和代码。",
+      };
+    }
+    if (!byName.matches.length) {
+      return {
+        ok: false,
+        kind: "mismatch",
+        message: "名称「" + n + "」和代码「" + c + "」（" + codeMatches[0].name + "）不是同一只股票。",
+      };
+    }
+    if (!codeMatches.length) {
+      return {
+        ok: false,
+        kind: "mismatch",
+        message: "名称「" + n + "」对应 " + byName.matches[0].yahoo + "，代码「" + c + "」对不上。",
+      };
+    }
+    return {
+      ok: false,
+      kind: "mismatch",
+      message: "名称「" + n + "」对应 " + byName.matches.map(function (m) { return m.yahoo; }).join("、")
+        + "，代码「" + c + "」对应 " + codeMatches.map(function (m) { return m.yahoo; }).join("、")
+        + "。两边要是同一只才能预览。",
+    };
+  }
+
   return {
     ALIASES: ALIASES,
     lookupSymbols: lookupSymbols,
     matchFromParsedQuote: matchFromParsedQuote,
+    validatePair: validatePair,
     inferCurrency: inferCurrency,
     normalizeSymbol: normalizeSymbol,
     sameTicker: sameTicker,

@@ -68,6 +68,21 @@ check(hk && hk.yahoo === "0700.HK" && hk.name === "腾讯控股", "港股代码�
 check(L.lookupSymbols("", HOLDINGS).status === "empty", "空查询");
 check(L.lookupSymbols("中", HOLDINGS).status === "none", "单字不乱匹配");
 
+const agree = L.validatePair("特斯拉", "TSLA", HOLDINGS, null);
+check(agree.ok && /TSLA/.test(agree.message), "特斯拉和 TSLA 是同一只");
+const clash = L.validatePair("特斯拉", "PDD", HOLDINGS, null);
+check(!clash.ok && /TSLA/.test(clash.message) && /PDD/.test(clash.message), "特斯拉和 PDD 对不上: " + clash.message);
+const maotai = L.validatePair("茅台", "600519", HOLDINGS.concat([
+  { id: "mt", name: "贵州茅台", yahoo: "600519.SS", ticker: "600519.SS", currency: "CNY", account: "pingan" },
+]), null);
+check(maotai.ok, "茅台和 600519 是同一只: " + (maotai.message || maotai.kind));
+const apple = L.validatePair("苹果", "AAPL", HOLDINGS, { name: "苹果", yahoo: "AAPL", ticker: "AAPL", currency: "USD", source: "tencent" });
+check(apple.ok, "腾讯名称苹果和 AAPL 一致");
+const wrong = L.validatePair("特斯拉", "AAPL", HOLDINGS, { name: "苹果", yahoo: "AAPL", ticker: "AAPL", currency: "USD", source: "tencent" });
+check(!wrong.ok && /TSLA/.test(wrong.message) && /AAPL/.test(wrong.message), "特斯拉和 AAPL 拒绝预览: " + wrong.message);
+const need = L.validatePair("一家没听说过的公司", "", HOLDINGS, null);
+check(!need.ok && /请再填代码/.test(need.message), "未知中文名要求填代码");
+
 if (failed) {
   console.error(failed + " failed");
   process.exit(1);

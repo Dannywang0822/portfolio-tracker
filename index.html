@@ -1186,6 +1186,7 @@
     #vcCmdPane[hidden],
     #vcFormPane[hidden] { display: none !important; }
     .sym-note { min-height: 1.15em; margin: 0 0 8px; color: var(--muted); font-size: 0.75rem; }
+    .sym-note.is-error { color: var(--red, #ff5c7a); }
     .sym-picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
     .sym-picker[hidden] { display: none !important; }
     .sym-picker button {
@@ -2120,7 +2121,7 @@
   <script src="./cloudbase-auth.js?v=52"></script>
   <script src="./market-hours.js?v=52"></script>
   <script src="./tencent-quotes.js?v=53"></script>
-  <script src="./symbol-lookup.js?v=55"></script>
+  <script src="./symbol-lookup.js?v=58"></script>
   <script src="./voice-command.js?v=57"></script>
   <script>
     const HOLDINGS = [
@@ -4063,16 +4064,37 @@
       return /^[A-Za-z]{1,8}(?:\.[A-Za-z]{1,4})?$/.test(q) || /^\d{1,6}(?:\.(?:HK|SZ|SS|SH))?$/i.test(q);
     }
 
+    async function fetchTencentMatch(query) {
+      const tq = window.TencentQuotes;
+      if (!tq || !window.SymbolLookup || !looksLikeCode(query)) return null;
+      const ccy = SymbolLookup.inferCurrency(query) || "";
+      const code = tq.tencentCode(query, ccy || undefined);
+      if (!code) return null;
+      try {
+        const data = await tq.fetchBatch([code]);
+        const parsed = tq.parseEquity(data[code]);
+        return SymbolLookup.matchFromParsedQuote(query, parsed);
+      } catch (e) {
+        return null;
+      }
+    }
+
     function bindSymbolFields(cfg) {
       let lock = false;
       let timer = 0;
       let seq = 0;
-      function applyMatch(m) {
+      function setNote(text, isError) {
+        cfg.noteEl.textContent = text || "";
+        cfg.noteEl.classList.toggle("is-error", !!isError);
+      }
+      function fillOther(match, sourceEl) {
+        const other = sourceEl === cfg.nameEl ? cfg.codeEl : cfg.nameEl;
+        if (other.value.trim()) return false;
         lock = true;
-        if (m.name) cfg.nameEl.value = m.name;
-        if (m.yahoo) cfg.codeEl.value = m.yahoo;
-        if (cfg.currencyEl && m.currency && !cfg.currencyEl.value) cfg.currencyEl.value = m.currency;
+        other.value = sourceEl === cfg.nameEl ? match.yahoo : match.name;
+        if (cfg.currencyEl && match.currency && !cfg.currencyEl.value) cfg.currencyEl.value = match.currency;
         lock = false;
+        return true;
       }
       function paintPicker(matches) {
         cfg.pickerEl.hidden = false;
@@ -4081,68 +4103,77 @@
         ).join("");
         cfg.pickerEl.querySelectorAll("button").forEach((btn) => {
           btn.addEventListener("click", () => {
-            applyMatch(matches[Number(btn.getAttribute("data-pick"))]);
+            const m = matches[Number(btn.getAttribute("data-pick"))];
+            lock = true;
+            cfg.nameEl.value = m.name;
+            cfg.codeEl.value = m.yahoo;
+            if (cfg.currencyEl && m.currency) cfg.currencyEl.value = m.currency;
+            lock = false;
             cfg.pickerEl.hidden = true;
             cfg.pickerEl.innerHTML = "";
-            cfg.noteEl.textContent = "已填入";
+            setNote("已填入「" + m.name + " · " + m.yahoo + "」", false);
           });
         });
       }
-      function showResult(result, query, sourceEl, token) {
-        if (!result || result.status === "empty" || (query.length < 2 && result.status === "none")) {
-          cfg.noteEl.textContent = "";
-          cfg.pickerEl.hidden = true;
-          cfg.pickerEl.innerHTML = "";
-          return;
-        }
-        if (result.status === "one") {
-          applyMatch(result.matches[0]);
-          cfg.noteEl.textContent = "已填入匹配的名称和代码";
-          cfg.pickerEl.hidden = true;
-          cfg.pickerEl.innerHTML = "";
-          return;
-        }
-        if (result.status === "many") {
-          cfg.noteEl.textContent = "有多个匹配，请点一个";
-          paintPicker(result.matches);
-          return;
-        }
+      async function reconcile(sourceEl, token) {
+        const typed = sourceEl.value.trim();
+        const local = window.SymbolLookup.lookupSymbols(typed, allHoldings());
+        const other = sourceEl === cfg.nameEl ? cfg.codeEl : cfg.nameEl;
         cfg.pickerEl.hidden = true;
         cfg.pickerEl.innerHTML = "";
-        cfg.noteEl.textContent = "没有匹配「" + query + "」。请自己填名称和代码。";
-        if (sourceEl === cfg.codeEl && looksLikeCode(query)) fillFromTencent(query, token);
-      }
-      async function fillFromTencent(query, token) {
-        const tq = window.TencentQuotes;
-        if (!tq || !window.SymbolLookup) return;
-        const ccy = SymbolLookup.inferCurrency(query) || "";
-        const code = tq.tencentCode(query, ccy || undefined);
-        if (!code) return;
-        try {
-          const data = await tq.fetchBatch([code]);
+        if (!typed) {
+          setNote("", false);
+          return;
+        }
+        if (local.status === "many" && !other.value.trim()) {
+          setNote("有多个匹配，请点一个", false);
+          paintPicker(local.matches);
+          return;
+        }
+        if (local.status === "one" && !other.value.trim()) {
+          fillOther(local.matches[0], sourceEl);
+          setNote("已填入「" + local.matches[0].name + " · " + local.matches[0].yahoo + "」", false);
+          return;
+        }
+        let tencent = null;
+        const codeNow = cfg.codeEl.value.trim();
+        if (codeNow && looksLikeCode(codeNow)) {
+          const codeLocal = window.SymbolLookup.lookupSymbols(codeNow, allHoldings());
+          if (codeLocal.status === "none" || sourceEl === cfg.codeEl) tencent = await fetchTencentMatch(codeNow);
           if (token !== seq) return;
-          const parsed = tq.parseEquity(data[code]);
-          const match = SymbolLookup.matchFromParsedQuote(query, parsed);
-          if (!match) {
-            cfg.noteEl.textContent = "腾讯财经没有「" + query + "」。请自己填名称和代码。";
-            return;
-          }
-          applyMatch(match);
-          cfg.noteEl.textContent = "名称来自腾讯财经";
-        } catch (e) {
-          if (token === seq) cfg.noteEl.textContent = "腾讯财经暂时查不到，请自己填名称和代码。";
+        }
+        if (sourceEl === cfg.codeEl && tencent && !cfg.nameEl.value.trim()) {
+          fillOther(tencent, cfg.codeEl);
+          setNote("名称来自腾讯财经：" + tencent.name + " · " + tencent.yahoo, false);
+          return;
+        }
+        const verdict = window.SymbolLookup.validatePair(
+          cfg.nameEl.value.trim(),
+          cfg.codeEl.value.trim(),
+          allHoldings(),
+          tencent
+        );
+        if (!verdict.ok) {
+          setNote(verdict.message, true);
+          if (cfg.onMismatch) cfg.onMismatch();
+          return;
+        }
+        if (cfg.nameEl.value.trim() && cfg.codeEl.value.trim()) {
+          setNote(verdict.message || "名称和代码是同一只股票", false);
+        } else if (local.status === "none" && sourceEl === cfg.nameEl) {
+          setNote("「" + typed + "」不在持仓和别名里，单靠中文名查不到全市场。请再填代码。", true);
+        } else if (local.status === "none" && !tencent) {
+          setNote("没有匹配「" + typed + "」。请自己填名称和代码。", false);
         }
       }
       function schedule(sourceEl) {
         if (lock) return;
-        const value = sourceEl.value.trim();
         seq += 1;
         const token = seq;
         clearTimeout(timer);
         timer = setTimeout(() => {
           if (!window.SymbolLookup) return;
-          if (token !== seq) return;
-          showResult(SymbolLookup.lookupSymbols(value, allHoldings()), value, sourceEl, token);
+          reconcile(sourceEl, token);
         }, 280);
       }
       cfg.nameEl.addEventListener("input", () => schedule(cfg.nameEl));
@@ -4187,23 +4218,46 @@
     function submitTradeForm(e) {
       e.preventDefault();
       clearVoiceError();
-      if (!window.VoiceCommand || !VoiceCommand.buildTradeCommand) {
+      if (!window.VoiceCommand || !VoiceCommand.buildTradeCommand || !window.SymbolLookup) {
         el("vcError").textContent = "口令模块没有加载，请刷新页面。";
         el("vcError").classList.add("show");
         return;
       }
-      const text = VoiceCommand.buildTradeCommand({
-        accountLabel: accountLabel(el("trAccount").value),
-        ticker: el("trYahoo").value.trim(),
-        name: el("trName").value.trim(),
-        side: el("trSide").value,
-        shares: el("trFraction").value ? "" : el("trShares").value.trim(),
-        fraction: el("trSide").value === "sell" ? el("trFraction").value : "",
-        price: el("trSide").value === "buy" ? el("trPrice").value.trim() : "",
-      });
-      el("vcInput").value = text;
-      if (el("vcSentence")) el("vcSentence").textContent = text ? "口令：" + text : "";
-      parseVoiceInput();
+      const name = el("trName").value.trim();
+      const code = el("trYahoo").value.trim();
+      const blocked = (message) => {
+        el("trLookupNote").textContent = message;
+        el("trLookupNote").classList.add("is-error");
+        el("vcError").textContent = message;
+        el("vcError").classList.add("show");
+        clearVoicePreview();
+      };
+      const go = (tencent) => {
+        const verdict = SymbolLookup.validatePair(name, code, allHoldings(), tencent);
+        if (!verdict.ok) {
+          blocked(verdict.message);
+          return;
+        }
+        el("trLookupNote").textContent = verdict.message || "";
+        el("trLookupNote").classList.remove("is-error");
+        const text = VoiceCommand.buildTradeCommand({
+          accountLabel: accountLabel(el("trAccount").value),
+          ticker: code,
+          name: name,
+          side: el("trSide").value,
+          shares: el("trFraction").value ? "" : el("trShares").value.trim(),
+          fraction: el("trSide").value === "sell" ? el("trFraction").value : "",
+          price: el("trSide").value === "buy" ? el("trPrice").value.trim() : "",
+        });
+        el("vcInput").value = text;
+        if (el("vcSentence")) el("vcSentence").textContent = text ? "口令：" + text : "";
+        parseVoiceInput();
+      };
+      if (code && looksLikeCode(code) && SymbolLookup.lookupSymbols(code, allHoldings()).status === "none") {
+        fetchTencentMatch(code).then(go);
+        return;
+      }
+      go(null);
     }
 
     function upsertCustomHolding(payload) {
@@ -4295,6 +4349,7 @@
       codeEl: el("trYahoo"),
       noteEl: el("trLookupNote"),
       pickerEl: el("trPicker"),
+      onMismatch: () => clearVoicePreview(),
     });
     el("hmCancel").addEventListener("click", closeHoldingModal);
     el("holdingModal").addEventListener("click", (e) => {
