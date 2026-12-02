@@ -2,7 +2,7 @@
  * - 壳资源：HTML/JS 网络优先（避免旧壳卡住登录门控），其余缓存优先
  * - 行情请求：网络优先，绝不把过期报价当成唯一来源
  */
-const CACHE_NAME = "portfolio-h5-shell-v54";
+const CACHE_NAME = "portfolio-h5-shell-v55";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -12,7 +12,8 @@ const SHELL_ASSETS = [
   "./cloudbase-auth.js?v=52",
   "./market-hours.js?v=52",
   "./tencent-quotes.js?v=53",
-  "./voice-command.js?v=54",
+  "./symbol-lookup.js?v=55",
+  "./voice-command.js?v=55",
   "./daynight.css?v=52",
   "./daynight.js?v=52",
   "./manifest.webmanifest",
@@ -63,7 +64,8 @@ function isAuthCritical(url) {
     p.endsWith("/cloudbase-auth.js") ||
     p.endsWith("/sw.js") ||
     p.endsWith("/tencent-quotes.js") ||
-    p.endsWith("/voice-command.js")
+    p.endsWith("/voice-command.js") ||
+    p.endsWith("/symbol-lookup.js")
   );
 }
 

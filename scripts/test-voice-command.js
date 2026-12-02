@@ -194,6 +194,31 @@ check(/const TXN_KEY = "pt-trade-log"/.test(page), "明细 key 不叫 portfolio�
 check(/h\.atShanghai \|\| h\.undo/.test(page), "恢复逻辑会跳过交易记录");
 check(/function scrubIdFromBackups/.test(page), "撤销内置覆盖时清掉备份，避免立刻被恢复");
 
+const buyCmd = VC.buildTradeCommand({ accountLabel: "中信", ticker: "TSLA", side: "buy", shares: 100, price: 410 });
+check(buyCmd === "中信 TSLA 加仓 100股 成本 410", "交易表单买入口令 " + buyCmd);
+const buyParsed = VC.parseVoiceCommand(buyCmd, HOLDINGS);
+check(buyParsed.ok && buyParsed.changes[0].id === "tsla-citic" && buyParsed.changes[0].sharesAfter === 1189, "买入口令走解析");
+
+const sellCmd = VC.buildTradeCommand({ accountLabel: "富途", ticker: "0981", side: "sell", shares: 1000 });
+check(sellCmd === "富途 卖出 0981 1000股", "交易表单卖出口令");
+const sellParsed = VC.parseVoiceCommand(sellCmd, HOLDINGS);
+check(sellParsed.ok && sellParsed.changes[0].sharesAfter === 4000 && sellParsed.changes[0].avgCostAfter === 109.4, "卖出口令走解析");
+
+const clearCmd = VC.buildTradeCommand({ ticker: "COIN", side: "clear" });
+check(clearCmd === "清仓 COIN" && VC.parseVoiceCommand(clearCmd, HOLDINGS).ok, "清仓口令走解析");
+
+const halfCmd = VC.buildTradeCommand({ accountLabel: "富途", ticker: "PDD", side: "sell", fraction: "一半" });
+check(halfCmd === "富途 卖掉一半 PDD", "比例口令 " + halfCmd);
+check(VC.parseVoiceCommand(halfCmd, HOLDINGS).changes[0].sharesAfter === 835.5, "一半走解析");
+
+const noPrice = VC.buildTradeCommand({ accountLabel: "中信", ticker: "TSLA", side: "buy", shares: 100 });
+const noPriceParsed = VC.parseVoiceCommand(noPrice, HOLDINGS);
+check(!noPriceParsed.ok && /成本|价格/.test(noPriceParsed.hint || noPriceParsed.message), "缺价格用解析提示");
+
+const ambCmd = VC.buildTradeCommand({ ticker: "PDD", side: "buy", shares: 200, price: 120 });
+const ambParsed = VC.parseVoiceCommand(ambCmd, HOLDINGS);
+check(!ambParsed.ok && /账户/.test(ambParsed.hint || ""), "缺账户用解析提示 " + ambParsed.hint);
+
 if (failed) {
   console.error(failed + " failed");
   process.exit(1);

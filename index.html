@@ -1136,6 +1136,24 @@
       white-space: nowrap;
     }
     button#cmdBtn:active { transform: scale(0.97); }
+    button#tradeBtn {
+      appearance: none;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      font-size: 0.78rem;
+      line-height: 1;
+      padding: 0 10px;
+      height: 32px;
+      min-height: 32px;
+      border-radius: 999px;
+      cursor: pointer;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+    button#tradeBtn:active { transform: scale(0.97); }
     button#txnBtn {
       appearance: none;
       flex: 0 0 auto;
@@ -1159,9 +1177,30 @@
     button#refreshBtn,
     button#addHoldingBtn,
     button#logoutBtn,
-    button#cmdBtn {
+    button#cmdBtn,
+    button#tradeBtn {
       flex-shrink: 0;
     }
+    .sym-note { min-height: 1.15em; margin: 0 0 8px; color: var(--muted); font-size: 0.75rem; }
+    .sym-picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+    .sym-picker[hidden] { display: none !important; }
+    .sym-picker button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.75rem;
+      font-weight: 650;
+      padding: 6px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    #hmPosRow[hidden],
+    #trQtyRow[hidden],
+    #trPriceField[hidden],
+    #trSharesField[hidden] { display: none !important; }
 
     button#logoutBtn {
       margin-left: 0;
@@ -1451,7 +1490,9 @@
       .chip { padding: 10px 12px; min-height: 44px; font-size: 0.78rem; }
       .card { min-height: 140px; padding: 11px 10px 9px; }
       .brand p { font-size: 0.72rem; }
-      .brand-row .toolbar-actions { flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
+      .brand-row { flex-wrap: wrap; align-items: flex-start; }
+      .brand-row .brand { flex: 1 1 100%; }
+      .brand-row .toolbar-actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; max-width: none; margin-top: 6px; }
       .brand-row .toolbar-actions > button { height: 32px; min-height: 32px; padding: 0 10px; font-size: 0.74rem; }
       .brand h1 { font-size: 1.05rem; }
       button#logoutBtn { padding: 0 10px; }
@@ -1677,6 +1718,7 @@
           <button type="button" id="cmdBtn" title="口令改仓">口令</button>
           <button type="button" id="refreshBtn">刷新</button>
           <button type="button" id="addHoldingBtn">＋新增</button>
+          <button type="button" id="tradeBtn" title="增加交易">增加交易</button>
           <button type="button" id="logoutBtn" title="退出登录">退出</button>
         </div>
       </div>
@@ -1883,14 +1925,16 @@
         <label for="hmYahoo">代码 / Yahoo 代码</label>
         <input id="hmYahoo" name="yahoo" type="text" required maxlength="32" placeholder="例如 AAPL、0700.HK、600519.SS" />
       </div>
-      <div class="hm-row">
+      <p class="sym-note" id="hmLookupNote" aria-live="polite"></p>
+      <div class="sym-picker" id="hmPicker" hidden></div>
+      <div class="hm-row" id="hmPosRow">
         <div class="hm-field">
           <label for="hmShares">股数</label>
-          <input id="hmShares" name="shares" type="number" required min="0" step="any" placeholder="100" />
+          <input id="hmShares" name="shares" type="number" min="0" step="any" placeholder="100" />
         </div>
         <div class="hm-field">
           <label for="hmAvgCost">成本均价</label>
-          <input id="hmAvgCost" name="avgCost" type="number" required min="0" step="any" placeholder="10.5" />
+          <input id="hmAvgCost" name="avgCost" type="number" min="0" step="any" placeholder="10.5" />
         </div>
       </div>
       <div class="hm-field">
@@ -1915,6 +1959,64 @@
       <div class="hm-actions">
         <button type="button" id="hmCancel">取消</button>
         <button type="submit" class="primary" id="hmSubmit">保存</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="holding-modal" id="tradeModal" hidden>
+    <form class="holding-modal-card" id="tradeForm" autocomplete="off">
+      <h2 id="tradeTitle">增加交易</h2>
+      <p class="modal-sub" id="tradeSub">填完后先预览。确认写入之前不会改持仓。</p>
+      <div class="hm-field">
+        <label for="trAccount">账户</label>
+        <select id="trAccount" name="account" required>
+          <option value="futu">富途</option>
+          <option value="pingan">平安</option>
+          <option value="winglung">招商永隆</option>
+          <option value="citic">中信国际</option>
+        </select>
+      </div>
+      <div class="hm-field">
+        <label for="trName">名称</label>
+        <input id="trName" type="text" maxlength="64" placeholder="例如 特斯拉、泡泡玛特" />
+      </div>
+      <div class="hm-field">
+        <label for="trYahoo">代码</label>
+        <input id="trYahoo" type="text" maxlength="32" placeholder="例如 TSLA、0981、300629" />
+      </div>
+      <p class="sym-note" id="trLookupNote" aria-live="polite"></p>
+      <div class="sym-picker" id="trPicker" hidden></div>
+      <div class="hm-field">
+        <label for="trSide">方向</label>
+        <select id="trSide" name="side">
+          <option value="buy">买入</option>
+          <option value="sell">卖出</option>
+          <option value="clear">清仓</option>
+        </select>
+      </div>
+      <div class="hm-row" id="trQtyRow">
+        <div class="hm-field">
+          <label for="trFraction">数量</label>
+          <select id="trFraction">
+            <option value="">股数</option>
+            <option value="一半">一半</option>
+            <option value="三分之一">三分之一</option>
+            <option value="百分之二十">百分之二十</option>
+          </select>
+        </div>
+        <div class="hm-field" id="trSharesField">
+          <label for="trShares">股数</label>
+          <input id="trShares" type="number" min="0" step="any" placeholder="100" />
+        </div>
+      </div>
+      <div class="hm-field" id="trPriceField">
+        <label for="trPrice">买入价格</label>
+        <input id="trPrice" type="number" min="0" step="any" placeholder="410" />
+      </div>
+      <p class="hm-error" id="trError" role="alert"></p>
+      <div class="hm-actions">
+        <button type="button" id="trCancel">取消</button>
+        <button type="submit" class="primary" id="trSubmit">预览交易</button>
       </div>
     </form>
   </div>
@@ -2011,7 +2113,8 @@
   <script src="./cloudbase-auth.js?v=52"></script>
   <script src="./market-hours.js?v=52"></script>
   <script src="./tencent-quotes.js?v=53"></script>
-  <script src="./voice-command.js?v=54"></script>
+  <script src="./symbol-lookup.js?v=55"></script>
+  <script src="./voice-command.js?v=55"></script>
   <script>
     const HOLDINGS = [
       {
@@ -3229,7 +3332,7 @@
                 <span class="${priceCls}">${priceFace}</span>
                 <span class="day ${priceCls}">${dayFace}</span>
               </div>
-              <div class="card-meta">${fmtNum(h.shares, 0)} 股 · 成本 ${fmtMoney(h.avgCost, h.currency)}</div>
+              <div class="card-meta">${h.shares > 0 ? `${fmtNum(h.shares, 0)} 股 · 成本 ${fmtMoney(h.avgCost, h.currency)}` : "尚未开仓 · 用「增加交易」记第一笔"}</div>
             </div>
             ${meter.replace("__MV__", mvText)}
             <div class="card-more">
@@ -3926,10 +4029,16 @@
       const form = el("holdingForm");
       el("hmError").classList.remove("show");
       el("hmError").textContent = "";
+      if (el("hmLookupNote")) el("hmLookupNote").textContent = "";
+      if (el("hmPicker")) { el("hmPicker").hidden = true; el("hmPicker").innerHTML = ""; }
+      const adding = !editHolding;
+      if (el("hmPosRow")) el("hmPosRow").hidden = adding;
+      el("hmShares").required = !adding;
+      el("hmAvgCost").required = !adding;
       if (editHolding) {
         el("holdingModalTitle").textContent = "编辑持仓";
         const sub = el("holdingModalSub");
-        if (sub) sub.textContent = "可改名称、代码、股数、成本、账户 · 保存后云端实时同步 · 同票不同券商请分行";
+        if (sub) sub.textContent = "可改名称、代码、股数、成本、账户 · 同票不同券商请分行";
         el("hmEditId").value = editHolding.id;
         el("hmName").value = editHolding.name;
         el("hmYahoo").value = editHolding.yahoo;
@@ -3938,13 +4047,15 @@
         el("hmCurrency").value = ["USD", "HKD", "CNY"].includes(editHolding.currency) ? editHolding.currency : "";
         el("hmAccount").value = editHolding.account || "futu";
       } else {
-        el("holdingModalTitle").textContent = "新增持仓";
+        el("holdingModalTitle").textContent = "新增股票";
         const sub = el("holdingModalSub");
-        if (sub) sub.textContent = "可随意新增 · 登录后实时同步到云端（多端一致）";
+        if (sub) sub.textContent = "只加股票。输入名称会补代码，输入代码会补名称。股数和成本请用「增加交易」。";
         el("hmEditId").value = "";
         form.reset();
         el("hmCurrency").value = "";
         el("hmAccount").value = "futu";
+        el("hmShares").value = "";
+        el("hmAvgCost").value = "";
       }
       modal.hidden = false;
       el("hmName").focus();
@@ -3952,6 +4063,156 @@
 
     function closeHoldingModal() {
       el("holdingModal").hidden = true;
+    }
+
+    function looksLikeCode(q) {
+      return /^[A-Za-z]{1,8}(?:\.[A-Za-z]{1,4})?$/.test(q) || /^\d{1,6}(?:\.(?:HK|SZ|SS|SH))?$/i.test(q);
+    }
+
+    function bindSymbolFields(cfg) {
+      let lock = false;
+      let timer = 0;
+      let seq = 0;
+      function applyMatch(m) {
+        lock = true;
+        if (m.name) cfg.nameEl.value = m.name;
+        if (m.yahoo) cfg.codeEl.value = m.yahoo;
+        if (cfg.currencyEl && m.currency && !cfg.currencyEl.value) cfg.currencyEl.value = m.currency;
+        lock = false;
+      }
+      function paintPicker(matches) {
+        cfg.pickerEl.hidden = false;
+        cfg.pickerEl.innerHTML = matches.map((m, i) =>
+          `<button type="button" data-pick="${i}">${escapeHtml(m.name)} · ${escapeHtml(m.yahoo)}</button>`
+        ).join("");
+        cfg.pickerEl.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            applyMatch(matches[Number(btn.getAttribute("data-pick"))]);
+            cfg.pickerEl.hidden = true;
+            cfg.pickerEl.innerHTML = "";
+            cfg.noteEl.textContent = "已填入";
+          });
+        });
+      }
+      function showResult(result, query, sourceEl, token) {
+        if (!result || result.status === "empty" || (query.length < 2 && result.status === "none")) {
+          cfg.noteEl.textContent = "";
+          cfg.pickerEl.hidden = true;
+          cfg.pickerEl.innerHTML = "";
+          return;
+        }
+        if (result.status === "one") {
+          applyMatch(result.matches[0]);
+          cfg.noteEl.textContent = "已填入匹配的名称和代码";
+          cfg.pickerEl.hidden = true;
+          cfg.pickerEl.innerHTML = "";
+          return;
+        }
+        if (result.status === "many") {
+          cfg.noteEl.textContent = "有多个匹配，请点一个";
+          paintPicker(result.matches);
+          return;
+        }
+        cfg.pickerEl.hidden = true;
+        cfg.pickerEl.innerHTML = "";
+        cfg.noteEl.textContent = "没有匹配「" + query + "」。请自己填名称和代码。";
+        if (sourceEl === cfg.codeEl && looksLikeCode(query)) fillFromTencent(query, token);
+      }
+      async function fillFromTencent(query, token) {
+        const tq = window.TencentQuotes;
+        if (!tq || !window.SymbolLookup) return;
+        const ccy = SymbolLookup.inferCurrency(query) || "";
+        const code = tq.tencentCode(query, ccy || undefined);
+        if (!code) return;
+        try {
+          const data = await tq.fetchBatch([code]);
+          if (token !== seq) return;
+          const parsed = tq.parseEquity(data[code]);
+          const match = SymbolLookup.matchFromParsedQuote(query, parsed);
+          if (!match) {
+            cfg.noteEl.textContent = "腾讯财经没有「" + query + "」。请自己填名称和代码。";
+            return;
+          }
+          applyMatch(match);
+          cfg.noteEl.textContent = "名称来自腾讯财经";
+        } catch (e) {
+          if (token === seq) cfg.noteEl.textContent = "腾讯财经暂时查不到，请自己填名称和代码。";
+        }
+      }
+      function schedule(sourceEl) {
+        if (lock) return;
+        const value = sourceEl.value.trim();
+        seq += 1;
+        const token = seq;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (!window.SymbolLookup) return;
+          if (token !== seq) return;
+          showResult(SymbolLookup.lookupSymbols(value, allHoldings()), value, sourceEl, token);
+        }, 280);
+      }
+      cfg.nameEl.addEventListener("input", () => schedule(cfg.nameEl));
+      cfg.codeEl.addEventListener("input", () => schedule(cfg.codeEl));
+    }
+
+    function closeTradeModal() {
+      if (el("tradeModal")) el("tradeModal").hidden = true;
+    }
+
+    function syncTradeFields() {
+      const side = el("trSide").value;
+      el("trQtyRow").hidden = side === "clear";
+      el("trPriceField").hidden = side !== "buy";
+      el("trSharesField").hidden = side === "clear" || !!el("trFraction").value;
+    }
+
+    function openTradeModal(prefill) {
+      closeHoldingModal();
+      closeVcModal();
+      el("trError").classList.remove("show");
+      el("trError").textContent = "";
+      el("trLookupNote").textContent = "";
+      el("trPicker").hidden = true;
+      el("trPicker").innerHTML = "";
+      el("tradeForm").reset();
+      el("trAccount").value = "futu";
+      el("trSide").value = "buy";
+      el("trFraction").value = "";
+      if (prefill) {
+        if (prefill.account) el("trAccount").value = prefill.account;
+        if (prefill.name) el("trName").value = prefill.name;
+        if (prefill.yahoo) el("trYahoo").value = prefill.yahoo;
+        el("trSide").value = "buy";
+      }
+      el("tradeSub").textContent = prefill && prefill.fresh
+        ? "刚加入的股票。填写买入股数和价格后预览，不需要就取消。"
+        : "填完后先预览。确认写入之前不会改持仓。";
+      syncTradeFields();
+      el("tradeModal").hidden = false;
+      (prefill && prefill.yahoo ? el("trShares") : el("trName")).focus();
+    }
+
+    function submitTradeForm(e) {
+      e.preventDefault();
+      el("trError").classList.remove("show");
+      if (!window.VoiceCommand || !VoiceCommand.buildTradeCommand) {
+        el("trError").textContent = "口令模块没有加载，请刷新页面。";
+        el("trError").classList.add("show");
+        return;
+      }
+      const text = VoiceCommand.buildTradeCommand({
+        accountLabel: accountLabel(el("trAccount").value),
+        ticker: el("trYahoo").value.trim(),
+        name: el("trName").value.trim(),
+        side: el("trSide").value,
+        shares: el("trFraction").value ? "" : el("trShares").value.trim(),
+        fraction: el("trSide").value === "sell" ? el("trFraction").value : "",
+        price: el("trSide").value === "buy" ? el("trPrice").value.trim() : "",
+      });
+      closeTradeModal();
+      openVcModal();
+      el("vcInput").value = text;
+      parseVoiceInput();
     }
 
     function upsertCustomHolding(payload) {
@@ -4029,6 +4290,27 @@
     }
 
     el("addHoldingBtn").addEventListener("click", () => openHoldingModal(null));
+    el("tradeBtn").addEventListener("click", () => openTradeModal(null));
+    el("trCancel").addEventListener("click", closeTradeModal);
+    el("tradeModal").addEventListener("click", (e) => {
+      if (e.target === el("tradeModal")) closeTradeModal();
+    });
+    el("tradeForm").addEventListener("submit", submitTradeForm);
+    el("trSide").addEventListener("change", syncTradeFields);
+    el("trFraction").addEventListener("change", syncTradeFields);
+    bindSymbolFields({
+      nameEl: el("hmName"),
+      codeEl: el("hmYahoo"),
+      noteEl: el("hmLookupNote"),
+      pickerEl: el("hmPicker"),
+      currencyEl: el("hmCurrency"),
+    });
+    bindSymbolFields({
+      nameEl: el("trName"),
+      codeEl: el("trYahoo"),
+      noteEl: el("trLookupNote"),
+      pickerEl: el("trPicker"),
+    });
     el("hmCancel").addEventListener("click", closeHoldingModal);
     el("holdingModal").addEventListener("click", (e) => {
       if (e.target === el("holdingModal")) closeHoldingModal();
@@ -4038,6 +4320,7 @@
       if (!el("deleteConfirmModal").hidden) { closeDeleteConfirm(); return; }
       if (el("vcModal") && !el("vcModal").hidden) { closeVcModal(); return; }
       if (el("txnModal") && !el("txnModal").hidden) { closeTxnModal(); return; }
+      if (el("tradeModal") && !el("tradeModal").hidden) { closeTradeModal(); return; }
       if (!el("holdingModal").hidden) closeHoldingModal();
     });
 
@@ -4059,8 +4342,10 @@
         return;
       }
       const yahoo = resolveHoldingYahoo({ name, yahoo: rawYahoo, ticker: rawYahoo, currency });
-      const shares = Number(el("hmShares").value);
-      const avgCost = Number(el("hmAvgCost").value);
+      const editIdEarly = el("hmEditId").value.trim();
+      const adding = !editIdEarly;
+      const shares = adding ? 0 : Number(el("hmShares").value);
+      const avgCost = adding ? 0 : Number(el("hmAvgCost").value);
       const account = normalizeAccount(el("hmAccount").value);
       const err = el("hmError");
       if (!name || !yahoo) {
@@ -4068,8 +4353,13 @@
         err.classList.add("show");
         return;
       }
-      if (!(shares >= 0) || Number.isNaN(shares) || !(avgCost >= 0) || Number.isNaN(avgCost)) {
+      if (!adding && (!(shares >= 0) || Number.isNaN(shares) || !(avgCost >= 0) || Number.isNaN(avgCost))) {
         err.textContent = "股数和成本均价须为有效数字";
+        err.classList.add("show");
+        return;
+      }
+      if (adding && window.SymbolLookup && allHoldings().some((h) => h.account === account && SymbolLookup.sameTicker(h.yahoo || h.ticker, yahoo))) {
+        err.textContent = "这个账户已经有这只股票，请用「增加交易」记买卖。";
         err.classList.add("show");
         return;
       }
@@ -4083,7 +4373,7 @@
         err.classList.add("show");
         return;
       }
-      const editId = el("hmEditId").value.trim();
+      const editId = editIdEarly;
       const id = editId || genCustomId();
       const market = MARKET_FROM_CURRENCY[currency] || "us";
       const before = editId ? (allHoldings().find((h) => h.id === editId) || null) : null;
@@ -4100,19 +4390,23 @@
         custom: true,
       };
       upsertCustomHolding(payload);
-      recordHoldingTxn({
-        action: editId ? "编辑" : "新增",
-        before,
-        after: payload,
-        inputText: "",
-        price: avgCost,
-        quantity: shares,
-      });
+      if (editId) {
+        recordHoldingTxn({
+          action: "编辑",
+          before,
+          after: payload,
+          inputText: "",
+          price: avgCost,
+          quantity: shares,
+        });
+      }
       closeHoldingModal();
       renderCards();
       renderSummary();
-      // 新代码可能不在 quotes.json，尝试拉一次
       refreshAll(true);
+      if (!editId) {
+        openTradeModal({ account, name, yahoo, currency, fresh: true });
+      }
     });
 
     el("positions").addEventListener("click", (e) => {

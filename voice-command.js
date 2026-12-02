@@ -848,6 +848,36 @@
     return rows[0] || null;
   }
 
+  /** 交易表单只拼一句口令，再交给 parseVoiceCommand。不直接改持仓。 */
+  function buildTradeCommand(input) {
+    input = input || {};
+    var acct = String(input.accountLabel || "").trim();
+    var sym = String(input.ticker || input.name || "").trim();
+    var side = input.side || "buy";
+    var shares = input.shares == null ? "" : String(input.shares).trim();
+    var fraction = input.fraction ? String(input.fraction).trim() : "";
+    var price = input.price == null || input.price === "" ? "" : String(input.price).trim();
+    var bits = [];
+    if (acct) bits.push(acct);
+    if (side === "clear") {
+      bits.push("清仓");
+      if (sym) bits.push(sym);
+      return bits.join(" ");
+    }
+    if (side === "sell") {
+      if (fraction) bits.push("卖掉" + fraction);
+      else bits.push("卖出");
+      if (sym) bits.push(sym);
+      if (!fraction && shares) bits.push(shares + "股");
+      return bits.join(" ");
+    }
+    if (sym) bits.push(sym);
+    bits.push("加仓");
+    if (shares) bits.push(shares + "股");
+    if (price) bits.push("成本 " + price);
+    return bits.join(" ");
+  }
+
   return {
     ACCOUNTS: ACCOUNTS,
     EXAMPLES: EXAMPLES,
@@ -864,5 +894,6 @@
     filterTxns: filterTxns,
     latestTxn: latestTxn,
     accountLabel: accountLabel,
+    buildTradeCommand: buildTradeCommand,
   };
 });
