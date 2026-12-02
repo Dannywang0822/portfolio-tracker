@@ -1,101 +1,101 @@
 {
-  "updatedAt": "2026-12-02T15:37:17.360172+08:00",
+  "updatedAt": "2026-12-02T23:37:50.600780+08:00",
   "source": "tencent:qt.gtimg.cn",
   "quotes": {
     "PDD": {
-      "price": 88.7,
-      "previousClose": 88.16,
-      "changePct": 0.61,
+      "price": 88.77,
+      "previousClose": 88.7,
+      "changePct": 0.08,
       "currency": "USD",
-      "quoteTime": "2026-12-01 16:00:01",
+      "quoteTime": "2026-12-02 10:37:40",
       "source": "tencent"
     },
     "COIN": {
-      "price": 109.59,
-      "previousClose": 103.91,
-      "changePct": 5.47,
+      "price": 108.32,
+      "previousClose": 109.59,
+      "changePct": -1.16,
       "currency": "USD",
-      "quoteTime": "2026-12-01 16:00:01",
+      "quoteTime": "2026-12-02 10:37:41",
       "source": "tencent"
     },
     "NVO": {
-      "price": 40.78,
-      "previousClose": 41.14,
-      "changePct": -0.88,
+      "price": 40.97,
+      "previousClose": 40.78,
+      "changePct": 0.47,
       "currency": "USD",
-      "quoteTime": "2026-12-01 16:04:44",
+      "quoteTime": "2026-12-02 10:37:40",
       "source": "tencent"
     },
     "CAG": {
-      "price": 14.38,
-      "previousClose": 14.79,
-      "changePct": -2.77,
+      "price": 14.53,
+      "previousClose": 14.38,
+      "changePct": 1.04,
       "currency": "USD",
-      "quoteTime": "2026-12-01 16:04:44",
+      "quoteTime": "2026-12-02 10:37:40",
       "source": "tencent"
     },
     "TSLA": {
-      "price": 424.46,
-      "previousClose": 413.73,
-      "changePct": 2.59,
+      "price": 423.94,
+      "previousClose": 424.46,
+      "changePct": -0.12,
       "currency": "USD",
-      "quoteTime": "2026-12-01 16:00:01",
+      "quoteTime": "2026-12-02 10:37:41",
       "source": "tencent"
     },
     "SPCX": {
-      "price": 137.5,
-      "previousClose": 137.92,
-      "changePct": -0.3,
+      "price": 137.6,
+      "previousClose": 137.5,
+      "changePct": 0.07,
       "currency": "USD",
-      "quoteTime": "2026-12-01 16:00:01",
+      "quoteTime": "2026-12-02 10:37:41",
       "source": "tencent"
     },
     "SPY": {
-      "price": 739.05,
-      "previousClose": 732.92,
-      "changePct": 0.84,
+      "price": 737.93,
+      "previousClose": 739.05,
+      "changePct": -0.15,
       "currency": "USD",
-      "quoteTime": "2026-12-01 16:00:01",
+      "quoteTime": "2026-12-02 10:37:40",
       "source": "tencent"
     },
     "0700.HK": {
-      "price": 343.0,
+      "price": 345.0,
       "previousClose": 350.0,
-      "changePct": -2.0,
+      "changePct": -1.43,
       "currency": "HKD",
-      "quoteTime": "2026/12/02 15:37:15",
+      "quoteTime": "2026/12/02 16:08:15",
       "source": "tencent"
     },
     "0981.HK": {
-      "price": 54.2,
+      "price": 54.1,
       "previousClose": 53.3,
-      "changePct": 1.69,
+      "changePct": 1.5,
       "currency": "HKD",
-      "quoteTime": "2026/12/02 15:37:15",
+      "quoteTime": "2026/12/02 16:08:15",
       "source": "tencent"
     },
     "1519.HK": {
-      "price": 8.94,
+      "price": 8.945,
       "previousClose": 8.945,
-      "changePct": -0.06,
+      "changePct": 0.0,
       "currency": "HKD",
-      "quoteTime": "2026/12/02 15:37:15",
+      "quoteTime": "2026/12/02 16:08:09",
       "source": "tencent"
     },
     "9992.HK": {
-      "price": 135.1,
+      "price": 135.2,
       "previousClose": 138.4,
-      "changePct": -2.38,
+      "changePct": -2.31,
       "currency": "HKD",
-      "quoteTime": "2026/12/02 15:37:14",
+      "quoteTime": "2026/12/02 16:08:15",
       "source": "tencent"
     },
     "1119.HK": {
-      "price": 0.285,
+      "price": 0.29,
       "previousClose": 0.285,
-      "changePct": 0.0,
+      "changePct": 1.75,
       "currency": "HKD",
-      "quoteTime": "2026/12/02 14:48:49",
+      "quoteTime": "2026/12/02 16:08:16",
       "source": "tencent"
     },
     "000009.SZ": {
@@ -103,7 +103,7 @@
       "previousClose": 6.36,
       "changePct": -2.04,
       "currency": "CNY",
-      "quoteTime": "20261202153715",
+      "quoteTime": "20261202161433",
       "source": "tencent"
     },
     "002501.SZ": {
@@ -111,7 +111,7 @@
       "previousClose": 1.07,
       "changePct": 1.87,
       "currency": "CNY",
-      "quoteTime": "20261202153645",
+      "quoteTime": "20261202161445",
       "source": "tencent"
     },
     "002828.SZ": {
@@ -119,7 +119,7 @@
       "previousClose": 8.39,
       "changePct": 1.19,
       "currency": "CNY",
-      "quoteTime": "20261202153645",
+      "quoteTime": "20261202161445",
       "source": "tencent"
     },
     "161033.SZ": {
@@ -127,7 +127,7 @@
       "previousClose": 1.529,
       "changePct": -0.85,
       "currency": "CNY",
-      "quoteTime": "20261202153654",
+      "quoteTime": "20261202161454",
       "source": "tencent"
     },
     "300405.SZ": {
@@ -135,7 +135,7 @@
       "previousClose": 4.42,
       "changePct": -0.23,
       "currency": "CNY",
-      "quoteTime": "20261202153645",
+      "quoteTime": "20261202161445",
       "source": "tencent"
     },
     "300629.SZ": {
@@ -143,7 +143,7 @@
       "previousClose": 15.69,
       "changePct": 2.04,
       "currency": "CNY",
-      "quoteTime": "20261202153645",
+      "quoteTime": "20261202161445",
       "source": "tencent"
     },
     "510150.SS": {
@@ -151,7 +151,7 @@
       "previousClose": 0.503,
       "changePct": 0.0,
       "currency": "CNY",
-      "quoteTime": "20261202153656",
+      "quoteTime": "20261202161456",
       "source": "tencent"
     },
     "513500.SS": {
@@ -159,7 +159,7 @@
       "previousClose": 2.544,
       "changePct": 0.86,
       "currency": "CNY",
-      "quoteTime": "20261202153715",
+      "quoteTime": "20261202161445",
       "source": "tencent"
     },
     "515000.SS": {
@@ -167,7 +167,7 @@
       "previousClose": 0.968,
       "changePct": 2.07,
       "currency": "CNY",
-      "quoteTime": "20261202153704",
+      "quoteTime": "20261202161458",
       "source": "tencent"
     },
     "515030.SS": {
@@ -175,7 +175,7 @@
       "previousClose": 1.259,
       "changePct": -1.19,
       "currency": "CNY",
-      "quoteTime": "20261202153707",
+      "quoteTime": "20261202161459",
       "source": "tencent"
     },
     "515710.SS": {
@@ -183,7 +183,7 @@
       "previousClose": 0.52,
       "changePct": 0.96,
       "currency": "CNY",
-      "quoteTime": "20261202153710",
+      "quoteTime": "20261202161451",
       "source": "tencent"
     },
     "600519.SS": {
@@ -191,7 +191,7 @@
       "previousClose": 1481.06,
       "changePct": 0.05,
       "currency": "CNY",
-      "quoteTime": "20261202153648",
+      "quoteTime": "20261202161448",
       "source": "tencent"
     },
     "601012.SS": {
@@ -199,23 +199,23 @@
       "previousClose": 10.98,
       "changePct": -0.46,
       "currency": "CNY",
-      "quoteTime": "20261202153708",
+      "quoteTime": "20261202161454",
       "source": "tencent"
     },
     "USDHKD=X": {
-      "price": 7.8377,
+      "price": 7.8365,
       "previousClose": null,
       "changePct": null,
       "currency": "HKD",
-      "quoteTime": "20261202153634",
+      "quoteTime": "20261202233741",
       "source": "tencent"
     },
     "USDCNY=X": {
-      "price": 6.657,
+      "price": 6.6606,
       "previousClose": null,
       "changePct": null,
       "currency": "CNY",
-      "quoteTime": "20261202153700",
+      "quoteTime": "20261202233708",
       "source": "tencent"
     }
   }
