@@ -1,0 +1,138 @@
+# One-way ref sync. GitHub is the source of truth: pushing or deleting a
+# branch or tag updates only that ref on the self-hosted Gitea remote.
+# Refs that exist only on Gitea stay as they are. This workflow pushes
+# only to Gitea.
+#
+# Required secret (Settings → Secrets and variables → Actions):
+#   GITEA_SYNC_TOKEN : Gitea personal access token that can push and delete
+#                      refs on versace524/portfolio-tracker. Git sends it as
+#                      the HTTP basic-auth password (username gitea-sync).
+#                      Gitea accepts an access token in that field.
+name: Sync refs to Gitea
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One sync at a time per ref, so an older update cannot finish last.
+concurrency:
+  group: gitea-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITEA_URL: http://43.142.236.188:3000/versace524/portfolio-tracker.git
+    steps:
+      - name: Checkout
+        if: github.event.deleted != true
+        uses: actions/checkout@v4
+        with:
+          # Full history so Gitea does not reject the update as a shallow push.
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Fetch the GitHub ref
+        if: success() && github.event.deleted != true
+        run: |
+          local_ref="refs/sync/${GITHUB_REF#refs/}"
+          # Copy the exact ref, including an annotated tag object, to a local
+          # ref that is not the checked-out branch.
+          git fetch --no-tags origin "+${GITHUB_REF}:${local_ref}"
+          git rev-parse --verify "${local_ref}^{commit}" >/dev/null
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          git config --local --unset-all http.extraheader || true
+          git remote remove origin
+          printf 'SYNC_LOCAL_REF=%s\n' "${local_ref}" >> "${GITHUB_ENV}"
+
+      - name: Sync ref to Gitea
+        if: success()
+        env:
+          GITEA_SYNC_TOKEN: ${{ secrets.GITEA_SYNC_TOKEN }}
+          DELETED: ${{ github.event.deleted == true }}
+        run: |
+          set -eu
+
+          if [ -z "${GITEA_SYNC_TOKEN}" ]; then
+            echo "::error::Repository secret GITEA_SYNC_TOKEN is not set"
+            exit 1
+          fi
+          case "${GITEA_SYNC_TOKEN}" in
+            *$'\n'*|*$'\r'*)
+              echo "::error::GITEA_SYNC_TOKEN contains a newline and cannot be used as a git credential"
+              exit 1
+              ;;
+          esac
+          case "${DELETED}" in
+            true|false) ;;
+            *)
+              echo "::error::Unexpected DELETED flag"
+              exit 1
+              ;;
+          esac
+          case "${GITHUB_REF}" in
+            refs/heads/*|refs/tags/*) ;;
+            *)
+              echo "::error::Refusing to sync unexpected ref ${GITHUB_REF}"
+              exit 1
+              ;;
+          esac
+
+          export GIT_TERMINAL_PROMPT=0
+          cred="${RUNNER_TEMP}/git-credential-gitea"
+          printf '%s\n' \
+            '#!/bin/sh' \
+            'while IFS= read -r line; do' \
+            '  [ -z "$line" ] && break' \
+            'done' \
+            'if [ "$1" = "get" ]; then' \
+            '  printf "username=%s\n" "gitea-sync"' \
+            '  printf "password=%s\n" "$GITEA_SYNC_TOKEN"' \
+            'fi' \
+            > "${cred}"
+          chmod 700 "${cred}"
+          trap 'rm -f "${cred}"' EXIT
+
+          if [ "${DELETED}" = "true" ]; then
+            work="$(mktemp -d)"
+            git init --quiet "${work}"
+            echo "Deleting ${GITHUB_REF} on Gitea"
+            refspec=":${GITHUB_REF}"
+          else
+            case "${SYNC_LOCAL_REF}" in
+              refs/sync/heads/*|refs/sync/tags/*) ;;
+              *)
+                echo "::error::Refusing to push unexpected local ref ${SYNC_LOCAL_REF}"
+                exit 1
+                ;;
+            esac
+            work="$(pwd)"
+            echo "Updating ${GITHUB_REF} on Gitea"
+            # Leading + updates this one ref even when it is not a fast-forward.
+            refspec="+${SYNC_LOCAL_REF}:${GITHUB_REF}"
+          fi
+
+          set +e
+          output="$(
+            git -C "${work}" \
+              -c credential.helper= \
+              -c credential.useHttpPath=true \
+              -c "credential.helper=${cred}" \
+              push "${GITEA_URL}" "${refspec}" 2>&1
+          )"
+          status=$?
+          set -e
+          printf '%s\n' "${output}"
+          if [ "${status}" -ne 0 ]; then
+            # Here-string, not a pipe: grep -q under pipefail can hide a match.
+            if [ "${DELETED}" = "true" ] && grep -q "remote ref does not exist" <<< "${output}"; then
+              echo "Ref ${GITHUB_REF} is already absent on Gitea"
+              exit 0
+            fi
+            exit "${status}"
+          fi
