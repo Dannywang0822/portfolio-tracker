@@ -1,21 +1,21 @@
 {
-  "updatedAt": "2026-12-04T05:21:51.920069+08:00",
+  "updatedAt": "2026-12-04T18:56:29.564764+08:00",
   "latest": {
     "t0": "2026-12-03",
-    "capturedAt": "2026-12-04T05:21:51.920069+08:00",
-    "capturedAtNy": "2026-12-03T16:21:51.920083-05:00",
+    "capturedAt": "2026-12-04T18:56:29.564764+08:00",
+    "capturedAtNy": "2026-12-04T05:56:29.564776-05:00",
     "fx": {
-      "hkd": 7.8336,
-      "cny": 6.6601
+      "hkd": 7.8331,
+      "cny": 6.6688
     },
-    "quotesUpdatedAt": "2026-12-04T05:21:51.867922+08:00",
-    "totalMvUsd": 2511028.07,
-    "totalCostUsd": 2971085.31,
-    "totalMvPrevCloseUsd": 2519523.39,
-    "dayChangeVsPrevCloseUsd": -8495.32,
+    "quotesUpdatedAt": "2026-12-04T18:56:29.516230+08:00",
+    "totalMvUsd": 2492159.49,
+    "totalCostUsd": 2969872.7,
+    "totalMvPrevCloseUsd": 2523097.56,
+    "dayChangeVsPrevCloseUsd": -30938.07,
     "holdingCount": 28,
     "missingQuotes": [],
-    "dailyPnlVsPriorT0Usd": -3876.26,
+    "dailyPnlVsPriorT0Usd": -22744.84,
     "priorT0": "2026-12-01",
     "note": "T0=美股常规交易日收盘日；此时 A股/港股该日历交易时段已结束"
   },
@@ -688,20 +688,20 @@
     },
     {
       "t0": "2026-12-03",
-      "capturedAt": "2026-12-04T05:21:51.920069+08:00",
-      "capturedAtNy": "2026-12-03T16:21:51.920083-05:00",
+      "capturedAt": "2026-12-04T18:56:29.564764+08:00",
+      "capturedAtNy": "2026-12-04T05:56:29.564776-05:00",
       "fx": {
-        "hkd": 7.8336,
-        "cny": 6.6601
+        "hkd": 7.8331,
+        "cny": 6.6688
       },
-      "quotesUpdatedAt": "2026-12-04T05:21:51.867922+08:00",
-      "totalMvUsd": 2511028.07,
-      "totalCostUsd": 2971085.31,
-      "totalMvPrevCloseUsd": 2519523.39,
-      "dayChangeVsPrevCloseUsd": -8495.32,
+      "quotesUpdatedAt": "2026-12-04T18:56:29.516230+08:00",
+      "totalMvUsd": 2492159.49,
+      "totalCostUsd": 2969872.7,
+      "totalMvPrevCloseUsd": 2523097.56,
+      "dayChangeVsPrevCloseUsd": -30938.07,
       "holdingCount": 28,
       "missingQuotes": [],
-      "dailyPnlVsPriorT0Usd": -3876.26,
+      "dailyPnlVsPriorT0Usd": -22744.84,
       "priorT0": "2026-12-01",
       "note": "T0=美股常规交易日收盘日；此时 A股/港股该日历交易时段已结束"
     }
