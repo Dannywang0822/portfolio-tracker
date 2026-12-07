@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-07T02:53:58.819888+08:00",
+  "updatedAt": "2026-12-07T09:05:54.932696+08:00",
   "source": "tencent:qt.gtimg.cn",
   "quotes": {
     "PDD": {
@@ -59,43 +59,43 @@
       "source": "tencent"
     },
     "0700.HK": {
-      "price": 334.4,
-      "previousClose": 341.8,
-      "changePct": -2.17,
+      "price": 335.0,
+      "previousClose": 334.4,
+      "changePct": 0.18,
       "currency": "HKD",
-      "quoteTime": "2026/12/04 16:08:18",
+      "quoteTime": "2026/12/07 09:05:44",
       "source": "tencent"
     },
     "0981.HK": {
       "price": 50.85,
-      "previousClose": 53.25,
-      "changePct": -4.51,
+      "previousClose": 50.85,
+      "changePct": 0.0,
       "currency": "HKD",
-      "quoteTime": "2026/12/04 16:08:15",
+      "quoteTime": "2026/12/07 09:05:35",
       "source": "tencent"
     },
     "1519.HK": {
       "price": 8.75,
-      "previousClose": 8.915,
-      "changePct": -1.85,
+      "previousClose": 8.75,
+      "changePct": 0.0,
       "currency": "HKD",
-      "quoteTime": "2026/12/04 16:08:15",
+      "quoteTime": "2026/12/07 09:02:17",
       "source": "tencent"
     },
     "9992.HK": {
       "price": 132.2,
-      "previousClose": 132.3,
-      "changePct": -0.08,
+      "previousClose": 132.2,
+      "changePct": 0.0,
       "currency": "HKD",
-      "quoteTime": "2026/12/04 16:08:19",
+      "quoteTime": "2026/12/07 09:03:22",
       "source": "tencent"
     },
     "1119.HK": {
       "price": 0.29,
-      "previousClose": 0.295,
-      "changePct": -1.69,
+      "previousClose": 0.29,
+      "changePct": 0.0,
       "currency": "HKD",
-      "quoteTime": "2026/12/04 16:08:18",
+      "quoteTime": "2026/12/07 09:00:00",
       "source": "tencent"
     },
     "000009.SZ": {
@@ -203,11 +203,11 @@
       "source": "tencent"
     },
     "USDHKD=X": {
-      "price": 7.8343,
+      "price": 7.8347,
       "previousClose": null,
       "changePct": null,
       "currency": "HKD",
-      "quoteTime": "20261205055651",
+      "quoteTime": "20261207090512",
       "source": "tencent"
     },
     "USDCNY=X": {
