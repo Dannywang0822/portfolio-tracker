@@ -1,22 +1,22 @@
 {
-  "updatedAt": "2026-12-15T23:56:07.588077+08:00",
+  "updatedAt": "2026-12-16T17:42:38.051193+08:00",
   "latest": {
-    "t0": "2026-12-14",
-    "capturedAt": "2026-12-15T23:56:07.588077+08:00",
-    "capturedAtNy": "2026-12-15T10:56:07.588092-05:00",
+    "t0": "2026-12-15",
+    "capturedAt": "2026-12-16T17:42:38.051193+08:00",
+    "capturedAtNy": "2026-12-16T04:42:38.051207-05:00",
     "fx": {
-      "hkd": 7.8325,
-      "cny": 6.7004
+      "hkd": 7.8331,
+      "cny": 6.712
     },
-    "quotesUpdatedAt": "2026-12-15T23:56:07.221807+08:00",
-    "totalMvUsd": 2403178.09,
-    "totalCostUsd": 2965462.04,
-    "totalMvPrevCloseUsd": 2402746.43,
-    "dayChangeVsPrevCloseUsd": 431.66,
+    "quotesUpdatedAt": "2026-12-16T17:42:37.996457+08:00",
+    "totalMvUsd": 2396165.7,
+    "totalCostUsd": 2963831.13,
+    "totalMvPrevCloseUsd": 2393146.25,
+    "dayChangeVsPrevCloseUsd": 3019.44,
     "holdingCount": 28,
     "missingQuotes": [],
-    "dailyPnlVsPriorT0Usd": -19205.51,
-    "priorT0": "2026-12-11",
+    "dailyPnlVsPriorT0Usd": -7012.39,
+    "priorT0": "2026-12-14",
     "note": "T0=美股常规交易日收盘日；此时 A股/港股该日历交易时段已结束"
   },
   "snapshots": [
@@ -836,6 +836,25 @@
       "missingQuotes": [],
       "dailyPnlVsPriorT0Usd": -19205.51,
       "priorT0": "2026-12-11",
+      "note": "T0=美股常规交易日收盘日；此时 A股/港股该日历交易时段已结束"
+    },
+    {
+      "t0": "2026-12-15",
+      "capturedAt": "2026-12-16T17:42:38.051193+08:00",
+      "capturedAtNy": "2026-12-16T04:42:38.051207-05:00",
+      "fx": {
+        "hkd": 7.8331,
+        "cny": 6.712
+      },
+      "quotesUpdatedAt": "2026-12-16T17:42:37.996457+08:00",
+      "totalMvUsd": 2396165.7,
+      "totalCostUsd": 2963831.13,
+      "totalMvPrevCloseUsd": 2393146.25,
+      "dayChangeVsPrevCloseUsd": 3019.44,
+      "holdingCount": 28,
+      "missingQuotes": [],
+      "dailyPnlVsPriorT0Usd": -7012.39,
+      "priorT0": "2026-12-14",
       "note": "T0=美股常规交易日收盘日；此时 A股/港股该日历交易时段已结束"
     }
   ]
