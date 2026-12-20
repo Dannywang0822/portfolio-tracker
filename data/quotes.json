@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-21T04:42:08.065441+08:00",
+  "updatedAt": "2026-12-21T07:56:46.460115+08:00",
   "source": "tencent:qt.gtimg.cn",
   "quotes": {
     "PDD": {
@@ -203,11 +203,11 @@
       "source": "tencent"
     },
     "USDHKD=X": {
-      "price": 7.835,
+      "price": 7.8334,
       "previousClose": null,
       "changePct": null,
       "currency": "HKD",
-      "quoteTime": "20261219055600",
+      "quoteTime": "20261221075600",
       "source": "tencent"
     },
     "USDCNY=X": {
